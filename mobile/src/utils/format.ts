@@ -1,4 +1,5 @@
-import type { ExerciseCategory, ReminderKind, ResourceCategory } from '@/api/types';
+import type { Dimension, ExerciseCategory, ReminderKind, ResourceCategory } from '@/api/types';
+import { colors } from '@/theme/tokens';
 
 const WEEKDAYS_SHORT = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -35,7 +36,7 @@ export function duration(minutes: number | null | undefined): string {
   if (minutes === null || minutes === undefined) return '—';
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
-  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
 }
 
 /** Minutes between two Date objects, crossing midnight correctly. */
@@ -61,7 +62,7 @@ export const EXERCISE_CATEGORY: Record<ExerciseCategory, { label: string; icon: 
 };
 
 export const RESOURCE_CATEGORY: Record<ResourceCategory, string> = {
-  understanding_cyclothymia: 'Comprendre la cyclothymie',
+  understanding_cyclothymia: 'Comprendre les troubles bipolaires',
   mood_awareness: "Conscience de l'humeur",
   emotional_wellbeing: 'Bien-être émotionnel',
   sleep_mental_wellness: 'Sommeil et bien-être',
@@ -105,4 +106,25 @@ export function scaleLabel(value: number, custom: Record<string, string> | undef
   const labels = custom && Object.keys(custom).length ? custom : DEFAULT_SCALE;
   if (labels[String(value)]) return labels[String(value)];
   return undefined;
+}
+
+/** Every optional check-in dimension: neutral wording at both ends, its chart colour. */
+export const DIMENSIONS: Record<Dimension, { label: string; low: string; high: string; color: string; hint: string }> = {
+  energy: { label: 'Énergie', low: 'Très faible', high: 'Très élevée', color: colors.series.energy, hint: "Ton niveau d'énergie physique et mentale" },
+  motivation: { label: 'Motivation', low: 'Aucune envie', high: 'Débordante', color: colors.series.motivation, hint: "L'envie de faire et d'entreprendre" },
+  activity: { label: 'Activité', low: 'Au repos', high: 'Sans arrêt', color: colors.series.activity, hint: 'Ce que tu as fait aujourd’hui, en quantité' },
+  stress: { label: 'Stress', low: 'Aucun', high: 'Intense', color: colors.series.stress, hint: 'La pression ressentie' },
+  anxiety: { label: 'Anxiété', low: 'Aucune', high: 'Intense', color: colors.series.anxiety, hint: 'Inquiétude, tension intérieure' },
+  irritability: { label: 'Irritabilité', low: 'Aucune', high: 'Intense', color: colors.series.irritability, hint: 'La facilité à être agacé·e' },
+  agitation: { label: 'Agitation', low: 'Posé·e', high: 'Très agité·e', color: colors.series.agitation, hint: 'Difficulté à tenir en place' },
+  impulsivity: { label: 'Impulsivité', low: 'Réfléchi·e', high: 'Très impulsif·ve', color: colors.series.impulsivity, hint: 'Agir ou dépenser sans y penser' },
+};
+
+export const DIMENSION_ORDER: Dimension[] = ['energy', 'motivation', 'activity', 'stress', 'anxiety', 'irritability', 'agitation', 'impulsivity'];
+
+export function greeting(d = new Date()): string {
+  const h = d.getHours();
+  if (h >= 5 && h < 12) return 'Bonjour';
+  if (h >= 12 && h < 18) return 'Bon après-midi';
+  return 'Bonsoir';
 }

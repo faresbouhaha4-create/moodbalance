@@ -12,6 +12,7 @@ from app.models import (
     ReportExport,
     SavedResource,
     SleepRecord,
+    SupportPlan,
     User,
 )
 from app.repositories.tracking import select_user_rows
@@ -42,6 +43,7 @@ def export_user_data(db: Session, user: User) -> dict:
             "custom_factors": prefs.custom_factors,
             "hidden_metrics": prefs.hidden_metrics,
             "goals": prefs.goals,
+            "checkin_dimensions": prefs.checkin_dimensions,
         }
         if prefs
         else None,
@@ -56,6 +58,11 @@ def export_user_data(db: Session, user: User) -> dict:
                 "energy": m.energy,
                 "irritability": m.irritability,
                 "stress": m.stress,
+                "anxiety": m.anxiety,
+                "agitation": m.agitation,
+                "motivation": m.motivation,
+                "activity": m.activity,
+                "impulsivity": m.impulsivity,
                 "factors": m.factors,
                 "emotions": [{"name": e.name, "intensity": e.intensity} for e in m.emotions],
                 "note": m.note,
@@ -96,6 +103,21 @@ def export_user_data(db: Session, user: User) -> dict:
         "exercise_completions": [
             {"exercise_id": str(c.exercise_id), "completed_at": _iso(c.completed_at)} for c in rows(ExerciseCompletion)
         ],
+        "support_plan": next(
+            (
+                {
+                    "warning_signs": p.warning_signs,
+                    "helpful_actions": p.helpful_actions,
+                    "trusted_contacts": p.trusted_contacts,
+                    "care_agreements": p.care_agreements,
+                    "reminders_to_self": p.reminders_to_self,
+                    "safe_places": p.safe_places,
+                    "alert_message": p.alert_message,
+                }
+                for p in rows(SupportPlan)
+            ),
+            None,
+        ),
         "saved_resources": [str(s.resource_id) for s in rows(SavedResource)],
         "report_exports": [
             {"period_start": _iso(r.period_start), "period_end": _iso(r.period_end), "created_at": _iso(r.created_at)}

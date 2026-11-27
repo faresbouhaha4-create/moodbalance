@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { authApi, meApi } from '@/api/endpoints';
-import { Button, Card, Row, Screen, Section, Text, TextField, toast } from '@/components/ui';
+import { Button, Card, Group, Row, Screen, Section, Text, TextField, toast } from '@/components/ui';
 import { useAuth } from '@/state/auth';
 import { qk, queryClient } from '@/state/queryClient';
 import { colors, spacing } from '@/theme/tokens';
@@ -52,7 +52,7 @@ export default function Profile() {
 
   return (
     <Screen back title="Profil & sécurité">
-      <Card>
+      <View style={{ gap: spacing.md }}>
         <TextField label="Prénom ou pseudo" value={name} onChangeText={setName} maxLength={80} />
         <Button label="Enregistrer" variant="secondary" compact disabled={!name.trim() || name === me.data?.display_name} loading={saveName.isPending} onPress={() => saveName.mutate()} />
         {me.data && (
@@ -61,11 +61,11 @@ export default function Profile() {
           </Text>
         )}
         {me.data && !me.data.email_verified && (
-          <Button label="Vérifier mon email" variant="ghost" compact onPress={() => router.push('/settings/verify-email')} />
+          <Button label="Vérifier mon email" variant="quiet" compact onPress={() => router.push('/settings/verify-email')} />
         )}
-      </Card>
+      </View>
       <Section title="Mot de passe">
-        <Card>
+        <View style={{ gap: spacing.md }}>
           <TextField label="Mot de passe actuel" value={current} onChangeText={setCurrent} secure textContentType="password" />
           <TextField label="Nouveau mot de passe" value={next} onChangeText={setNext} secure textContentType="newPassword" error={pwError} hint="Les autres appareils seront déconnectés." />
           <Button
@@ -80,10 +80,10 @@ export default function Profile() {
               if (!issue) changePw.mutate();
             }}
           />
-        </Card>
+        </View>
       </Section>
       <Section title="Appareils connectés">
-        <Card style={{ paddingVertical: spacing.sm }}>
+        <Group>
           {sessions.data?.map((s) => (
             <Row
               key={s.id}
@@ -93,10 +93,10 @@ export default function Profile() {
               onPress={s.current ? undefined : () => Alert.alert('Déconnecter cet appareil ?', undefined, [{ text: 'Annuler', style: 'cancel' }, { text: 'Déconnecter', style: 'destructive', onPress: () => revoke.mutate(s.id) }])}
             />
           ))}
-        </Card>
+        </Group>
         <Button
           label="Déconnecter tous les appareils"
-          variant="ghost"
+          variant="quiet"
           onPress={() => Alert.alert('Déconnecter tous les appareils ?', 'Y compris celui-ci.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Tout déconnecter', style: 'destructive', onPress: () => logoutAll.mutate() }])}
         />
         <Text variant="small" color={colors.textMuted}>

@@ -4,7 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { View } from 'react-native';
 
 import { resourcesApi } from '@/api/endpoints';
-import { Card, ErrorState, IconButton, LoadingState, Row, Screen, Section, Text, toast } from '@/components/ui';
+import { ErrorState, Group, IconButton, LoadingState, Note, Row, Screen, Section, Text, toast } from '@/components/ui';
 import { qk, queryClient } from '@/state/queryClient';
 import { colors, spacing } from '@/theme/tokens';
 import { RESOURCE_CATEGORY } from '@/utils/format';
@@ -23,7 +23,7 @@ function ArticleBody({ body }: { body: string }) {
                   {line.slice(3)}
                 </Text>
               ) : line.startsWith('- ') ? (
-                <Text key={j}>• {line.slice(2)}</Text>
+                <Text key={j} style={{ paddingLeft: spacing.md }}>• {line.slice(2)}</Text>
               ) : (
                 <Text key={j}>{line}</Text>
               ),
@@ -63,36 +63,36 @@ export default function ResourceDetail() {
   return (
     <Screen
       back
-      right={<IconButton icon={r.saved ? 'bookmark' : 'bookmark-outline'} label={r.saved ? 'Retirer des ressources enregistrées' : 'Enregistrer cette ressource'} color={colors.primary} onPress={() => toggle.mutate(!r.saved)} />}
+      right={<IconButton icon={r.saved ? 'bookmark' : 'bookmark-outline'} label={r.saved ? 'Retirer des ressources enregistrées' : 'Enregistrer cette ressource'} color={colors.action} onPress={() => toggle.mutate(!r.saved)} />}
     >
-      <Text variant="caption" color={colors.primary}>
-        {RESOURCE_CATEGORY[r.category].toUpperCase()} · {r.reading_minutes} MIN DE LECTURE
-      </Text>
-      <Text variant="display">{r.title}</Text>
-      <Text muted>{r.summary}</Text>
-      {r.review_status !== 'approved' ? (
-        <Card tone="soft">
-          <Text variant="small">Ce contenu est en attente de validation par un·e professionnel·le de santé qualifié·e.</Text>
-        </Card>
-      ) : (
-        r.reviewed_by && (
-          <Text variant="small" muted>
-            Relu et validé par {r.reviewed_by}.
-          </Text>
-        )
-      )}
-      <ArticleBody body={r.body} />
+      <View style={{ maxWidth: 620, gap: spacing.md }}>
+        <Text variant="display">{r.title}</Text>
+        <Text variant="small" muted>
+          {RESOURCE_CATEGORY[r.category]} · {r.reading_minutes} min de lecture
+        </Text>
+        <Text muted>{r.summary}</Text>
+        {r.review_status !== 'approved' ? (
+          <Note icon="time-outline">Ce contenu est en attente de validation par un·e professionnel·le de santé qualifié·e.</Note>
+        ) : (
+          r.reviewed_by && (
+            <Text variant="small" muted>
+              Relu et validé par {r.reviewed_by}.
+            </Text>
+          )
+        )}
+        <ArticleBody body={r.body} />
+      </View>
       {r.sources.length > 0 && (
         <Section title="Sources">
-          <Card style={{ paddingVertical: spacing.sm }}>
-            {r.sources.map((s) => (
-              <Row key={s.url} icon="link-outline" title={s.title} subtitle={new URL(s.url).hostname} onPress={() => WebBrowser.openBrowserAsync(s.url)} />
+          <Group>
+            {r.sources.map((s, i) => (
+              <Row key={s.url} icon="link-outline" title={s.title} subtitle={new URL(s.url).hostname} onPress={() => WebBrowser.openBrowserAsync(s.url)} last={i === r.sources.length - 1} />
             ))}
-          </Card>
+          </Group>
         </Section>
       )}
       <Text variant="small" muted style={{ marginTop: spacing.lg }}>
-        Ces informations sont générales et ne remplacent pas l'avis d'un·e professionnel·le de santé.
+        Ces informations sont générales et ne remplacent pas l’avis d’un·e professionnel·le de santé.
       </Text>
     </Screen>
   );

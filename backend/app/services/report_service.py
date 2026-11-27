@@ -101,6 +101,11 @@ def build_report(db: Session, user: User, req: ReportRequest) -> bytes:
             ("energy", "Énergie"),
             ("irritability", "Irritabilité"),
             ("stress", "Stress"),
+            ("anxiety", "Anxiété"),
+            ("agitation", "Agitation"),
+            ("motivation", "Motivation"),
+            ("activity", "Activité"),
+            ("impulsivity", "Impulsivité"),
         ):
             if key in summary:
                 m = summary[key]

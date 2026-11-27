@@ -29,6 +29,11 @@ class MoodEntry(UUIDPk, Timestamps, Base):
         CheckConstraint("energy IS NULL OR energy BETWEEN 0 AND 10", name="energy_range"),
         CheckConstraint("irritability IS NULL OR irritability BETWEEN 0 AND 10", name="irritability_range"),
         CheckConstraint("stress IS NULL OR stress BETWEEN 0 AND 10", name="stress_range"),
+        CheckConstraint("anxiety IS NULL OR anxiety BETWEEN 0 AND 10", name="anxiety_range"),
+        CheckConstraint("agitation IS NULL OR agitation BETWEEN 0 AND 10", name="agitation_range"),
+        CheckConstraint("motivation IS NULL OR motivation BETWEEN 0 AND 10", name="motivation_range"),
+        CheckConstraint("activity IS NULL OR activity BETWEEN 0 AND 10", name="activity_range"),
+        CheckConstraint("impulsivity IS NULL OR impulsivity BETWEEN 0 AND 10", name="impulsivity_range"),
         Index("ix_mood_entries_user_recorded", "user_id", "recorded_at"),
     )
 
@@ -40,6 +45,12 @@ class MoodEntry(UUIDPk, Timestamps, Base):
     energy: Mapped[int | None] = mapped_column(SmallInteger)
     irritability: Mapped[int | None] = mapped_column(SmallInteger)
     stress: Mapped[int | None] = mapped_column(SmallInteger)
+    # Bipolar-specific optional dimensions (0–10), shown only if the user enables them
+    anxiety: Mapped[int | None] = mapped_column(SmallInteger)
+    agitation: Mapped[int | None] = mapped_column(SmallInteger)
+    motivation: Mapped[int | None] = mapped_column(SmallInteger)
+    activity: Mapped[int | None] = mapped_column(SmallInteger)
+    impulsivity: Mapped[int | None] = mapped_column(SmallInteger)
     factors: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     note: Mapped[str | None] = mapped_column(EncryptedText)
 

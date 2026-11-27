@@ -1,0 +1,150 @@
+{
+  "schema_version": 2,
+  "disclaimer": "MoodBalance n'est pas un service d'urgence et ne surveille pas tes données. Personne ne lit ce que tu écris. Appeler un numéro depuis l'application ouvre seulement le composeur de ton téléphone : c'est toi qui lances l'appel.",
+  "call_notice": "MoodBalance ne prévient jamais les secours à ta place. Le bouton ouvre ton téléphone avec le numéro déjà composé : appuie sur « Appeler » pour joindre les secours.",
+  "no_phone_fallback": "Si cet appareil ne peut pas passer d'appel, compose ce numéro depuis un téléphone, demande à une personne près de toi d'appeler, ou rends-toi aux urgences les plus proches.",
+  "universal_guidance": [
+    "Si tu es en danger immédiat ou si tu penses passer à l'acte, appelle les services d'urgence de ton pays ou rends-toi aux urgences les plus proches.",
+    "Si tu le peux, contacte une personne de confiance et dis-lui que tu as besoin d'aide maintenant.",
+    "Ton médecin, ton psychiatre ou ton psychologue peut t'indiquer la conduite à tenir et les services disponibles près de chez toi."
+  ],
+  "directories": [
+    {
+      "title": "Find A Helpline (annuaire international de lignes d'écoute vérifiées)",
+      "url": "https://findahelpline.com"
+    }
+  ],
+  "countries": {
+    "FR": {
+      "name": "France",
+      "dial_code": "+33",
+      "emergency": [
+        {
+          "service": "samu",
+          "name": "SAMU (urgences médicales)",
+          "call_label": "Appeler le SAMU",
+          "phone": "15",
+          "priority": 1,
+          "medical": true,
+          "modes": ["call"],
+          "source_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+          "verified_at": "2026-11-27"
+        },
+        {
+          "service": "eu_emergency",
+          "name": "Numéro d'urgence européen",
+          "call_label": "Appeler le 112",
+          "phone": "112",
+          "priority": 2,
+          "medical": false,
+          "modes": ["call"],
+          "source_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+          "verified_at": "2026-11-27"
+        },
+        {
+          "service": "fire",
+          "name": "Pompiers",
+          "call_label": "Appeler les pompiers",
+          "phone": "18",
+          "priority": 3,
+          "medical": false,
+          "modes": ["call"],
+          "source_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+          "verified_at": "2026-11-27"
+        },
+        {
+          "service": "police",
+          "name": "Police secours",
+          "call_label": "Appeler police secours",
+          "phone": "17",
+          "priority": 4,
+          "medical": false,
+          "modes": ["call"],
+          "source_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+          "verified_at": "2026-11-27"
+        },
+        {
+          "service": "deaf_emergency",
+          "name": "Urgence 114 (personnes sourdes, malentendantes, aphasiques) — par SMS",
+          "call_label": "Écrire au 114",
+          "phone": "114",
+          "priority": 5,
+          "medical": false,
+          "modes": ["sms"],
+          "source_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+          "verified_at": "2026-11-27"
+        }
+      ],
+      "suicide_prevention": [
+        {
+          "name": "3114 — Numéro national de prévention du suicide (24h/24, 7j/7)",
+          "call_label": "Appeler le 3114",
+          "phone": "3114",
+          "modes": ["call"],
+          "source_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+          "verified_at": "2026-11-27"
+        }
+      ],
+      "listening_services": [],
+      "sources": [
+        {
+          "title": "Service-Public.gouv.fr — Quels sont les numéros en cas d'urgence (Samu, pompiers...) et les numéros d'écoute ?",
+          "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954"
+        }
+      ],
+      "verified_at": "2026-11-27",
+      "verified_by": "Site officiel de l'administration française (service-public.gouv.fr)."
+    },
+    "TN": {
+      "name": "Tunisie",
+      "dial_code": "+216",
+      "emergency": [
+        {
+          "service": "samu",
+          "name": "SAMU (urgences médicales)",
+          "call_label": "Appeler le SAMU",
+          "phone": "190",
+          "priority": 1,
+          "medical": true,
+          "modes": ["call"],
+          "source_url": "https://tn.diplomatie.gouv.fr/fr/urgence",
+          "verified_at": "2026-11-27"
+        },
+        {
+          "service": "civil_protection",
+          "name": "Protection civile",
+          "call_label": "Appeler la Protection civile",
+          "phone": "198",
+          "priority": 2,
+          "medical": false,
+          "modes": ["call"],
+          "source_url": "https://tn.diplomatie.gouv.fr/fr/urgence",
+          "verified_at": "2026-11-27"
+        },
+        {
+          "service": "police",
+          "name": "Police secours",
+          "call_label": "Appeler police secours",
+          "phone": "197",
+          "priority": 3,
+          "medical": false,
+          "modes": ["call"],
+          "source_url": "https://tn.diplomatie.gouv.fr/fr/urgence",
+          "verified_at": "2026-11-27"
+        }
+      ],
+      "suicide_prevention": [],
+      "listening_services": [],
+      "sources": [
+        { "title": "Ambassade de France en Tunisie — En cas d'urgence", "url": "https://tn.diplomatie.gouv.fr/fr/urgence" },
+        { "title": "Ambassade des États-Unis en Tunisie — Emergency assistance", "url": "https://tn.usembassy.gov/services/emergency-assistance/" }
+      ],
+      "verified_at": "2026-11-27",
+      "verified_by": "Sources diplomatiques officielles (France, États-Unis). À confirmer auprès du ministère de la Santé et de la Protection civile tunisiens avant le lancement public.",
+      "note": "Aucune ligne nationale de prévention du suicide n'a encore été vérifiée : utiliser l'annuaire Find A Helpline en attendant."
+    }
+  },
+  "_how_to_add_a_country": {
+    "rule": "N'ajouter que des numéros vérifiés sur une source officielle, avec source_url et verified_at pour chaque numéro. Ne jamais inventer : sans source fiable, le pays reste absent et seules les consignes universelles s'affichent. Revoir tous les 6 mois. Mettre à jour la copie embarquée mobile/src/content/emergency.json (un test vérifie qu'elles sont identiques)."
+  }
+}

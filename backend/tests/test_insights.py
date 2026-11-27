@@ -194,7 +194,12 @@ def test_resources_save_and_admin_crud(client, user, db):
     assert client.delete(f"{API}/admin/resources/{rid}", headers=h).status_code == 204
 
 
-def test_crisis_resources_never_invent_numbers(client):
-    data = client.get(f"{API}/safety/crisis-resources?country=TN").json()
-    assert data["verified_contacts"] == []
-    assert data["universal_guidance"] and data["directories"]
+def test_crisis_resources_come_only_from_the_verified_file(client):
+    tn = client.get(f"{API}/safety/crisis-resources?country=TN").json()
+    assert [e["phone"] for e in tn["emergency"]] == ["190", "198", "197"]  # SAMU first
+    assert tn["emergency"][0]["service"] == "samu"
+    assert tn["sources"] and tn["verified_at"]
+    unknown = client.get(f"{API}/safety/crisis-resources?country=ZZ").json()
+    assert unknown["country_known"] is False and unknown["emergency"] == [] and unknown["verified_contacts"] == []
+    assert unknown["universal_guidance"] and unknown["directories"]
+    assert {c["code"] for c in client.get(f"{API}/safety/countries").json()} == {"FR", "TN"}

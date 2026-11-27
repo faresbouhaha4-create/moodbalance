@@ -8,7 +8,7 @@ from app.models import ExerciseCompletion, JournalEntry, User, WellnessExercise
 from app.repositories.tracking import MoodRepository, SleepRepository
 from app.services import reminder_service
 from app.services.analytics_service import AnalyticsService
-from app.services.timeutils import today_for, user_zone
+from app.services.timeutils import as_aware, today_for, user_zone
 
 
 def _greeting(hour: int) -> str:
@@ -39,6 +39,17 @@ def recommend_exercise(db: Session, context: dict) -> tuple[WellnessExercise | N
     return exercises[
         context.get("day_index", 0) % len(exercises)
     ], "La suggestion du jour, à faire seulement si tu en as envie."
+
+
+def _usual_sleep(db: Session, user: User, before) -> int | None:
+    """Median night length over the 28 days before `before`; None under 7 nights (not enough to say)."""
+    from statistics import median
+
+    repo = SleepRepository(db, user.id)
+    nights = repo.all(repo.in_range(before - timedelta(days=28), before - timedelta(days=1)))
+    if len(nights) < 7:
+        return None
+    return round(median(n.duration_minutes for n in nights))
 
 
 def build_dashboard(db: Session, user: User) -> dict:
@@ -91,7 +102,7 @@ def build_dashboard(db: Session, user: User) -> dict:
         "checkins_today": [
             {
                 "id": str(e.id),
-                "recorded_at": e.recorded_at.isoformat(),
+                "recorded_at": as_aware(e.recorded_at).isoformat(),
                 "mood": e.mood,
                 "energy": e.energy,
                 "stress": e.stress,
@@ -106,6 +117,9 @@ def build_dashboard(db: Session, user: User) -> dict:
             "duration_minutes": last_sleep.duration_minutes,
             "quality": last_sleep.quality,
             "awakenings": last_sleep.awakenings,
+            "bedtime": as_aware(last_sleep.bedtime).isoformat(),
+            "wake_time": as_aware(last_sleep.wake_time).isoformat(),
+            "usual_minutes": _usual_sleep(db, user, last_sleep.sleep_date),
         },
         "week": [p.as_dict(analytics.hidden) for p in week],
         "journal": {

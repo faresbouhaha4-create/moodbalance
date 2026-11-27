@@ -1,14 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useRef } from 'react';
-import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { colors, HIT, radii, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'inverse';
+type Variant = 'primary' | 'secondary' | 'quiet' | 'danger';
 
 interface Props {
   label: string;
@@ -22,68 +20,62 @@ interface Props {
   compact?: boolean;
 }
 
-const STYLES: Record<Variant, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: colors.primary, fg: colors.textInverse },
-  secondary: { bg: colors.primarySoft, fg: colors.primary },
-  ghost: { bg: 'transparent', fg: colors.primary, border: colors.border },
-  danger: { bg: '#FBEAEE', fg: colors.danger },
-  inverse: { bg: colors.textInverse, fg: colors.hero },
-};
-
+/**
+ * primary  — the one thing to do now (indigo fill). One per screen region.
+ * secondary — an alternative action (hairline outline, indigo text).
+ * quiet    — a text action.
+ * danger   — destructive, always isolated from other actions.
+ */
 export function Button({ label, onPress, variant = 'primary', loading, disabled, icon, style, accessibilityHint, compact }: Props) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const reduced = useReducedMotion();
-  const s = STYLES[variant];
   const inactive = disabled || loading;
-
-  const animate = (to: number) => {
-    if (reduced) return;
-    Animated.spring(scale, { toValue: to, useNativeDriver: true, speed: 40, bounciness: 4 }).start();
-  };
-
+  const disabledPrimary = variant === 'primary' && !!disabled && !loading;
+  const fg = disabledPrimary ? colors.textMuted : variant === 'primary' ? colors.onAction : variant === 'danger' ? colors.danger : colors.action;
   return (
-    <Animated.View style={[{ transform: [{ scale }] }, style]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint={accessibilityHint}
-        accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-        disabled={inactive}
-        onPressIn={() => animate(0.97)}
-        onPressOut={() => animate(1)}
-        onPress={() => {
-          if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => undefined);
-          onPress?.();
-        }}
-        style={[
-          styles.base,
-          compact && styles.compact,
-          { backgroundColor: s.bg, borderColor: s.border ?? 'transparent', opacity: inactive ? 0.55 : 1 },
-        ]}
-      >
-        {loading ? (
-          <ActivityIndicator color={s.fg} />
-        ) : (
-          <View style={styles.row}>
-            {icon && <Ionicons name={icon} size={18} color={s.fg} />}
-            <Text variant="bodyStrong" color={s.fg}>
-              {label}
-            </Text>
-          </View>
-        )}
-      </Pressable>
-    </Animated.View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!inactive, busy: !!loading }}
+      disabled={inactive}
+      onPress={() => {
+        if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => undefined);
+        onPress?.();
+      }}
+      android_ripple={{ color: variant === 'primary' ? 'rgba(255,255,255,0.18)' : colors.actionSoft }}
+      style={({ pressed }) => [
+        styles.base,
+        compact && styles.compact,
+        variant === 'primary' && { backgroundColor: pressed ? colors.actionPressed : colors.action },
+        variant === 'secondary' && { borderWidth: 1, borderColor: colors.hairlineStrong, backgroundColor: pressed ? colors.actionSoft : 'transparent' },
+        variant === 'danger' && { borderWidth: 1, borderColor: colors.danger, backgroundColor: pressed ? colors.dangerSoft : 'transparent' },
+        variant === 'quiet' && { paddingHorizontal: spacing.sm, backgroundColor: pressed ? colors.actionSoft : 'transparent' },
+        disabledPrimary && { backgroundColor: colors.sunk, borderWidth: 1, borderColor: colors.hairlineStrong },
+        inactive && !disabledPrimary && { opacity: 0.45 },
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <View style={styles.row}>
+          {icon && <Ionicons name={icon} size={19} color={fg} />}
+          <Text variant="bodyStrong" color={fg} numberOfLines={2} center>
+            {label}
+          </Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: HIT + 4,
+    minHeight: HIT + 8,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.xl,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    overflow: 'hidden',
   },
   compact: { minHeight: HIT - 4, paddingHorizontal: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

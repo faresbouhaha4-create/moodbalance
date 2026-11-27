@@ -6,7 +6,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { wellnessApi } from '@/api/endpoints';
 import type { Exercise } from '@/api/types';
-import { Button, Card, ErrorState, LoadingState, Screen, Text, toast } from '@/components/ui';
+import { Button, ErrorState, Group, LoadingState, Note, Row, Screen, Section, Text, toast } from '@/components/ui';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { invalidateTracking, qk, queryClient } from '@/state/queryClient';
 import { colors, spacing } from '@/theme/tokens';
@@ -101,18 +101,18 @@ function Player({ exercise }: { exercise: Exercise }) {
   }, [finished, running, complete]);
 
   const current = phases ? phases[phase % phases.length] : null;
+  const clock = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
   return (
     <Screen back title={exercise.title} subtitle={`${EXERCISE_CATEGORY[exercise.category].label} · ${exercise.duration_minutes} min`}>
-      <Card tone="hero" style={styles.stage}>
+      <View style={styles.stage}>
         {phases ? (
           <View style={styles.circleWrap} accessible accessibilityLiveRegion="polite" accessibilityLabel={running && current ? `${current.label}, ${phaseLeft} secondes` : 'Respiration en pause'}>
+            <View style={styles.halo} />
             <Animated.View style={[styles.circle, { transform: [{ scale: reduced ? 0.8 : scale }] }]} />
             <View style={styles.circleText}>
-              <Text variant="title" color={colors.textInverse}>
-                {finished ? 'Bravo' : running && current ? current.label : 'Prêt·e ?'}
-              </Text>
+              <Text variant="title">{finished ? 'Terminé' : running && current ? current.label : 'Prêt·e ?'}</Text>
               {running && !finished && (
-                <Text variant="metric" color={colors.textInverse}>
+                <Text variant="figure" tabular>
                   {phaseLeft}
                 </Text>
               )}
@@ -120,27 +120,30 @@ function Player({ exercise }: { exercise: Exercise }) {
           </View>
         ) : (
           <View style={styles.circleWrap}>
-            <Text variant="metric" color={colors.textInverse} accessibilityLabel={`${remaining} secondes restantes pour cette étape`}>
-              {finished ? '✓' : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`}
+            <View style={styles.halo} />
+            <Text variant="figure" tabular accessibilityLabel={finished ? 'Séance terminée' : `${remaining} secondes restantes pour cette étape`}>
+              {finished ? 'Fin' : clock}
             </Text>
           </View>
         )}
-        <Text color={colors.textInverseMuted} center accessibilityLiveRegion="polite">
+        <Text center accessibilityLiveRegion="polite" style={{ maxWidth: 340 }}>
           {finished ? 'Séance terminée. Prends un instant pour remarquer comment tu te sens.' : exercise.steps[step]?.text}
         </Text>
-        <Text variant="caption" color={colors.textInverseMuted}>
-          {finished ? '' : `ÉTAPE ${step + 1} / ${exercise.steps.length}`}
-        </Text>
-      </Card>
+        {!finished && (
+          <Text variant="small" muted>
+            Étape {step + 1} sur {exercise.steps.length}
+          </Text>
+        )}
+      </View>
 
       {finished ? (
-        <Button label="Revenir à la bibliothèque" onPress={() => router.back()} />
+        <Button label="Revenir aux pratiques" onPress={() => router.back()} />
       ) : (
         <View style={{ gap: spacing.sm }}>
           <Button label={running ? 'Pause' : step === 0 && elapsed.current === 0 ? 'Commencer' : 'Reprendre'} icon={running ? 'pause' : 'play'} onPress={() => setRunning((r) => !r)} />
           <Button
             label="Étape suivante"
-            variant="ghost"
+            variant="quiet"
             onPress={() => {
               setStep((s) => s + 1);
               setRemaining(exercise.steps[step + 1]?.seconds ?? 30);
@@ -149,25 +152,23 @@ function Player({ exercise }: { exercise: Exercise }) {
         </View>
       )}
 
-      <Card>
-        <Text variant="bodyStrong">À propos</Text>
+      <Section title="Déroulé">
         <Text muted>{exercise.description}</Text>
-        {exercise.steps.map((s, i) => (
-          <Text key={i} variant="small" color={i === step ? colors.primary : colors.textMuted}>
-            {i + 1}. {s.text}
-          </Text>
-        ))}
-        <Text variant="small" muted>
-          Tu peux arrêter à tout moment. Si un exercice te met mal à l'aise, interromps-le simplement.
-        </Text>
-      </Card>
+        <Group style={{ marginTop: spacing.sm }}>
+          {exercise.steps.map((st, i) => (
+            <Row key={i} icon={i < step ? 'checkmark' : i === step && !finished ? 'ellipse' : 'ellipse-outline'} title={st.text} value={st.seconds ? `${st.seconds} s` : undefined} last={i === exercise.steps.length - 1} />
+          ))}
+        </Group>
+        <Note>Tu peux arrêter à tout moment. Si une pratique te met mal à l’aise, interromps-la simplement.</Note>
+      </Section>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  stage: { alignItems: 'center', paddingVertical: spacing.xxl, gap: spacing.lg },
-  circleWrap: { width: 220, height: 220, alignItems: 'center', justifyContent: 'center' },
-  circle: { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(139,127,209,0.55)' },
+  stage: { alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.lg },
+  circleWrap: { width: 232, height: 232, alignItems: 'center', justifyContent: 'center' },
+  halo: { position: 'absolute', width: 232, height: 232, borderRadius: 116, borderWidth: 1.5, borderColor: colors.hairlineStrong, borderStyle: 'dashed' },
+  circle: { position: 'absolute', width: 216, height: 216, borderRadius: 108, backgroundColor: colors.ochreHalo },
   circleText: { alignItems: 'center' },
 });

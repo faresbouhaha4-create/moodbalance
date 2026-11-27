@@ -126,29 +126,41 @@ EXERCISES = [
 ]
 
 NHS_CYCLO = {"title": "NHS — Cyclothymia", "url": "https://www.nhs.uk/mental-health/conditions/cyclothymia/"}
+NHS_BIPOLAR = {
+    "title": "NHS — Bipolar disorder",
+    "url": "https://www.nhs.uk/mental-health/conditions/bipolar-disorder/",
+}
 NIMH_BIPOLAR = {"title": "NIMH — Bipolar Disorder", "url": "https://www.nimh.nih.gov/health/topics/bipolar-disorder"}
 
 RESOURCES = [
     {
+        # Slug kept for compatibility with existing bookmarks; content covers the whole bipolar spectrum.
         "slug": "comprendre-la-cyclothymie",
-        "title": "Comprendre le trouble cyclothymique",
-        "summary": "Ce que décrivent les professionnels de santé, et pourquoi chaque parcours est différent.",
+        "title": "Comprendre les troubles bipolaires",
+        "summary": "Ce que décrivent les professionnels de santé, du trouble bipolaire de type I à la cyclothymie.",
         "category": "understanding_cyclothymia",
-        "reading_minutes": 4,
-        "sources": [NHS_CYCLO, NIMH_BIPOLAR],
+        "reading_minutes": 5,
+        "sources": [NIMH_BIPOLAR, NHS_BIPOLAR, NHS_CYCLO],
         "body": (
-            "Le trouble cyclothymique est décrit par les professionnels de santé comme un trouble de l'humeur "
-            "caractérisé par des fluctuations répétées, sur une longue période, entre des moments d'humeur "
-            "plus haute et des moments d'humeur plus basse.\n\n"
-            "## Une expérience propre à chacun\n"
-            "Ces variations ne se résument pas à « de bons et de mauvais jours ». Elles peuvent toucher l'énergie, "
-            "le sommeil, la concentration, l'irritabilité ou les relations, de manière différente selon les personnes.\n\n"
-            "## Le rôle du diagnostic\n"
-            "Seul·e un·e professionnel·le de santé qualifié·e peut poser un diagnostic. MoodBalance ne pose aucun "
-            "diagnostic : l'application t'aide à observer tes données pour mieux en parler.\n\n"
+            "Les troubles bipolaires sont décrits par les professionnels de santé comme des troubles de l'humeur "
+            "où alternent, sur des durées variables, des périodes d'humeur et d'énergie inhabituellement hautes "
+            "et des périodes plus basses, avec souvent des moments plus stables entre les deux.\n\n"
+            "## Un spectre, pas une case\n"
+            "Les classifications médicales distinguent notamment le trouble bipolaire de type I, celui de type II "
+            "et le trouble cyclothymique, où les variations sont plus fréquentes mais moins intenses. "
+            "Chaque parcours est différent, et seul·e un·e professionnel·le de santé qualifié·e peut poser un diagnostic.\n\n"
+            "## Ce que l'on observe souvent\n"
+            "- Des changements de sommeil, d'énergie ou d'activité\n"
+            "- Une motivation, une concentration ou une irritabilité qui varient\n"
+            "- Des habitudes quotidiennes qui se modifient\n\n"
+            "## Ce que MoodBalance fait, et ne fait pas\n"
+            "L'application t'aide à garder une trace de ces dimensions et à repérer ce qui change par rapport à tes "
+            "habitudes. Elle ne pose aucun diagnostic et ne détecte pas d'épisode : tes observations sont un support "
+            "pour en parler avec ton ou ta professionnel·le de santé.\n\n"
             "## Ce qui peut aider\n"
-            "- Un accompagnement par un·e professionnel·le de santé mentale\n"
-            "- L'observation régulière de son humeur et de son sommeil\n"
+            "- Un suivi régulier avec un·e professionnel·le de santé mentale\n"
+            "- Un sommeil et des rythmes aussi réguliers que possible\n"
+            "- Un plan de soutien préparé à l'avance, avec ton soignant\n"
             "- Le soutien de proches informés"
         ),
     },

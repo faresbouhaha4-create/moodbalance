@@ -25,3 +25,9 @@ et `source_url`, et les revoir tous les 6 mois.
 Les exercices (respiration, ancrage, scan corporel, relaxation musculaire progressive…) sont des
 pratiques de bien-être générales. Leur formulation doit aussi être relue, en particulier pour les
 personnes pour qui certains exercices (rétention du souffle, attention au corps) peuvent être inconfortables.
+
+## Repositionnement sur le spectre bipolaire
+
+L'article d'introduction (slug historique `comprendre-la-cyclothymie`, conservé pour les favoris existants) a été
+réécrit sous le titre « Comprendre les troubles bipolaires » (types I et II, cyclothymie), sources NIMH et NHS.
+`python -m app.seed content` met à jour les brouillons non validés ; un article `approved` n'est jamais modifié par le code.

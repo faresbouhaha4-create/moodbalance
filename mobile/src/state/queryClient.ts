@@ -29,6 +29,11 @@ export const qk = {
   reminders: ['reminders'] as const,
   reports: ['reports'] as const,
   sessions: ['sessions'] as const,
+  supportPlan: ['support-plan'] as const,
+  crisis: (country: string | null) => ['crisis', country ?? 'none'] as const,
+  crisisCountries: ['crisis-countries'] as const,
+  sosContacts: ['sos', 'contacts'] as const,
+  sosAlert: (id: string) => ['sos', 'alert', id] as const,
 };
 
 /** After any tracking change, the dashboard and analytics are stale. */

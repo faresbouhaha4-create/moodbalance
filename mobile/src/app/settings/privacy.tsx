@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Alert, Modal, Platform, View } from 'react-native';
 
 import { meApi } from '@/api/endpoints';
-import { Button, Card, Row, Screen, Section, Text, TextField, toast } from '@/components/ui';
+import { Button, Card, Group, Row, Screen, Section, Text, TextField, toast } from '@/components/ui';
 import { useAuth } from '@/state/auth';
 import { colors, spacing } from '@/theme/tokens';
 import { dayMonth } from '@/utils/format';
@@ -59,13 +59,13 @@ export default function Privacy() {
       </Card>
 
       <Section title="Mes données">
-        <Card style={{ paddingVertical: spacing.sm }}>
+        <Group>
           <Row icon="download-outline" title="Exporter toutes mes données" subtitle="Fichier JSON (portabilité RGPD)" onPress={() => exportData.mutate()} />
-        </Card>
+        </Group>
       </Section>
 
       <Section title="Consentements">
-        <Card>
+        <View style={{ gap: spacing.md }}>
           {consents.data?.map((c, i) => (
             <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text variant="small">{CONSENT_LABELS[c.consent_type] ?? c.consent_type}</Text>
@@ -77,19 +77,19 @@ export default function Privacy() {
           <Text variant="small" muted>
             Les données de bien-être ne peuvent être traitées sans ton consentement. Pour le retirer, supprime ton compte : toutes les données seront effacées.
           </Text>
-        </Card>
+        </View>
       </Section>
 
       <Section title="Zone sensible">
-        <Card style={{ paddingVertical: spacing.sm }}>
+        <Group>
           <Row icon="trash-outline" title="Supprimer mon compte" subtitle="Définitif : humeur, sommeil, journal, rappels…" danger onPress={() => setDeleting(true)} />
-        </Card>
+        </Group>
       </Section>
 
       <Modal visible={deleting} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setDeleting(false)}>
         <Screen
           title="Supprimer mon compte"
-          right={<Button label="Annuler" variant="ghost" compact onPress={() => setDeleting(false)} />}
+          right={<Button label="Annuler" variant="quiet" compact onPress={() => setDeleting(false)} />}
           footer={
             <Button
               label="Supprimer définitivement"

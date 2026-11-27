@@ -78,7 +78,7 @@ export default function VerifyEmail() {
         <Button label="Vérifier" onPress={submit} loading={confirm.isPending} disabled={code.length !== 6} />
         <Button
           label={cooldown > 0 ? `Renvoyer un code (${cooldown} s)` : 'Renvoyer un code'}
-          variant="ghost"
+          variant="quiet"
           disabled={cooldown > 0}
           loading={resend.isPending}
           onPress={() => resend.mutate()}

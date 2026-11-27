@@ -36,10 +36,10 @@ export default function Login() {
         <TextField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
         <TextField label="Mot de passe" value={password} onChangeText={setPassword} secure autoComplete="current-password" textContentType="password" onSubmitEditing={submit} error={error} />
         <Button label="Se connecter" onPress={submit} loading={loading} />
-        <Button label="Mot de passe oublié ?" variant="ghost" onPress={() => router.push('/forgot-password')} />
+        <Button label="Mot de passe oublié ?" variant="quiet" onPress={() => router.push('/forgot-password')} />
         <Text variant="small" center color={colors.textMuted}>
           Pas encore de compte ?{' '}
-          <Text variant="small" color={colors.primary} onPress={() => router.replace('/register')} accessibilityRole="link">
+          <Text variant="small" color={colors.action} onPress={() => router.replace('/register')} accessibilityRole="link">
             Créer mon espace
           </Text>
         </Text>

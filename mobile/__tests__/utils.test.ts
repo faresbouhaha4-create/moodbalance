@@ -4,8 +4,8 @@ import { passwordIssues, validateEmail } from '@/utils/validation';
 
 describe('format', () => {
   it('formats durations', () => {
-    expect(duration(450)).toBe('7 h 30');
-    expect(duration(480)).toBe('8 h');
+    expect(duration(450)).toBe('7 h 30'); // non-breaking: never wraps mid-value
+    expect(duration(480)).toBe('8 h');
     expect(duration(null)).toBe('—');
   });
   it('summarises reminder days', () => {

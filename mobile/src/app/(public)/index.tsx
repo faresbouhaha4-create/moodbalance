@@ -4,33 +4,41 @@ import { useRef, useState } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DayArc } from '@/components/charts/DayArc';
 import { Button, Text } from '@/components/ui';
-import { colors, radii, spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
-const SLIDES: { icon: keyof typeof Ionicons.glyphMap; kicker: string; title: string; text: string }[] = [
+const sample = (h: number, m: number, mood: number, id: string) => {
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return { id, recorded_at: d.toISOString(), mood };
+};
+const DEMO_NOW = (() => {
+  const d = new Date();
+  d.setHours(19, 0, 0, 0);
+  return d;
+})();
+
+const SLIDES: { icon: keyof typeof Ionicons.glyphMap; title: string; text: string }[] = [
   {
-    icon: 'moon-outline',
-    kicker: 'Bienvenue',
-    title: 'Un espace calme pour suivre tes variations',
-    text: "MoodBalance accompagne les personnes vivant avec un trouble cyclothymique, pour rendre le suivi émotionnel plus simple et plus compréhensible.",
+    icon: 'sunny-outline',
+    title: 'Ta journée, comme la course de la lumière',
+    text: 'MoodBalance accompagne les personnes vivant avec un trouble bipolaire : un endroit calme pour noter comment tu vas, au fil de la journée.',
   },
   {
     icon: 'pulse-outline',
-    kicker: 'Comment ça marche',
-    title: 'Quelques secondes, quand tu veux',
-    text: "Note ton humeur, ton énergie, ton stress et ton sommeil. Tu peux faire plusieurs observations par jour, avec tes propres mots.",
+    title: 'Plus qu’une note d’humeur',
+    text: 'Humeur, énergie, sommeil, et si tu le souhaites anxiété, motivation, activité, agitation ou impulsivité. Deux gestes suffisent, le reste est facultatif.',
   },
   {
-    icon: 'analytics-outline',
-    kicker: 'Ce que tu y gagnes',
-    title: 'Repérer tes rythmes, préparer tes échanges',
-    text: 'Visualise tes tendances, écris dans un journal privé, pratique des exercices apaisants et prépare un résumé pour ton ou ta professionnel·le de santé.',
+    icon: 'moon-outline',
+    title: 'Repérer ce qui change pour toi',
+    text: 'Tes données sont comparées à tes propres habitudes, jamais à une norme. Des observations prudentes, et un résumé à partager avec ton soignant si tu le veux.',
   },
   {
     icon: 'lock-closed-outline',
-    kicker: 'Confidentialité',
-    title: 'Tes données t’appartiennent',
-    text: "Ton journal est chiffré, jamais vendu, jamais partagé. Tu peux exporter ou supprimer toutes tes données à tout moment.",
+    title: 'Tes données restent les tiennes',
+    text: 'Journal et notes chiffrés, rien n’est vendu ni partagé. Tu peux tout exporter ou tout supprimer. MoodBalance ne pose pas de diagnostic et ne remplace pas un suivi médical.',
   },
 ];
 
@@ -39,7 +47,11 @@ export default function Welcome() {
   const [index, setIndex] = useState(0);
   const list = useRef<FlatList>(null);
   const last = index === SLIDES.length - 1;
-
+  // Explicit offset + state update: works the same on iOS, Android and web (scrollToIndex is unreliable on web).
+  const goTo = (i: number) => {
+    setIndex(i);
+    list.current?.scrollToOffset({ offset: i * width, animated: true });
+  };
   const onViewable = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
     if (viewableItems[0]?.index != null) setIndex(viewableItems[0].index);
   }).current;
@@ -47,11 +59,17 @@ export default function Welcome() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.top}>
-        <Text variant="heading" color={colors.textInverse}>
-          MoodBalance
-        </Text>
-        <Button label="J'ai un compte" variant="ghost" compact onPress={() => router.push('/login')} style={{ opacity: 0.95 }} />
+        <Text variant="heading">MoodBalance</Text>
+        <Button label="J’ai déjà un compte" variant="quiet" compact onPress={() => router.push('/login')} />
       </View>
+
+      <View style={styles.arc} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <DayArc checkins={index === 0 ? [sample(9, 10, 5, 'a'), sample(13, 30, 6, 'b')] : index === 1 ? [sample(9, 10, 5, 'a'), sample(13, 30, 6, 'b'), sample(17, 45, 7, 'c')] : []} now={DEMO_NOW} />
+        <Text variant="caption" muted center>
+          Exemple
+        </Text>
+      </View>
+
       <FlatList
         ref={list}
         data={SLIDES}
@@ -60,51 +78,36 @@ export default function Welcome() {
         showsHorizontalScrollIndicator={false}
         keyExtractor={(s) => s.title}
         onViewableItemsChanged={onViewable}
+        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         renderItem={({ item }) => (
-          <View style={[styles.slide, { width }]} accessible accessibilityLabel={`${item.kicker}. ${item.title}. ${item.text}`}>
-            <View style={styles.orb}>
-              <View style={styles.orbInner}>
-                <Ionicons name={item.icon} size={44} color={colors.textInverse} />
-              </View>
-            </View>
-            <Text variant="caption" color="#B7AEE8">
-              {item.kicker.toUpperCase()}
-            </Text>
-            <Text variant="display" color={colors.textInverse}>
-              {item.title}
-            </Text>
-            <Text color={colors.textInverseMuted}>{item.text}</Text>
+          <View style={[styles.slide, { width }]} accessible accessibilityLabel={`${item.title}. ${item.text}`}>
+            <Ionicons name={item.icon} size={26} color={colors.action} />
+            <Text variant="display">{item.title}</Text>
+            <Text muted>{item.text}</Text>
           </View>
         )}
       />
+
       <View style={styles.bottom}>
-        <View style={styles.dots} accessibilityLabel={`Étape ${index + 1} sur ${SLIDES.length}`}>
+        <View style={styles.dots} accessible accessibilityLabel={`Étape ${index + 1} sur ${SLIDES.length}`}>
           {SLIDES.map((_, i) => (
-            <View key={i} style={[styles.dot, i === index && styles.dotActive]} />
+            <View key={i} style={[styles.dot, i === index && styles.dotOn]} />
           ))}
         </View>
-        <Button
-          label={last ? 'Créer mon espace' : 'Continuer'}
-          variant="inverse"
-          onPress={() => (last ? router.push('/register') : list.current?.scrollToIndex({ index: index + 1 }))}
-        />
-        <Text variant="small" color={colors.textInverseMuted} center>
-          MoodBalance est une application de bien-être. Elle ne pose pas de diagnostic et ne remplace pas un suivi médical.
-        </Text>
+        <Button label={last ? 'Créer mon espace' : 'Continuer'} onPress={() => (last ? router.push('/register') : goTo(index + 1))} />
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.hero },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
-  slide: { paddingHorizontal: spacing.xl, justifyContent: 'center', gap: spacing.md },
-  orb: { width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(139,127,209,0.18)', alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xl },
-  orbInner: { width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(139,127,209,0.45)', alignItems: 'center', justifyContent: 'center' },
-  bottom: { padding: spacing.xl, gap: spacing.lg },
+  safe: { flex: 1, backgroundColor: colors.background },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingLeft: spacing.xl, paddingRight: spacing.md, minHeight: 52 },
+  arc: { paddingHorizontal: spacing.xl, marginTop: spacing.lg },
+  slide: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.md },
+  bottom: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg, gap: spacing.lg },
   dots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.25)' },
-  dotActive: { width: 24, backgroundColor: colors.textInverse },
+  dot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: colors.hairlineStrong },
+  dotOn: { width: 24, backgroundColor: colors.action, borderColor: colors.action },
 });

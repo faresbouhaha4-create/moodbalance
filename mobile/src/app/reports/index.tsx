@@ -6,7 +6,7 @@ import { Platform, View } from 'react-native';
 
 import { insightsApi } from '@/api/endpoints';
 import type { ReportSection } from '@/api/types';
-import { Button, Card, Chip, Row, Screen, Section, Segmented, Text, ToggleRow, toast } from '@/components/ui';
+import { Button, Card, Chip, Group, Row, Screen, Section, Segmented, Text, toast, ToggleRow } from '@/components/ui';
 import { qk, queryClient } from '@/state/queryClient';
 import { spacing } from '@/theme/tokens';
 import { dayMonth, toDayISO } from '@/utils/format';
@@ -87,11 +87,11 @@ export default function Reports() {
       <Button label="Générer le PDF" icon="document-text-outline" disabled={!sections.length} loading={generate.isPending} onPress={() => generate.mutate()} style={{ marginTop: spacing.xl }} />
       {!!history.data?.length && (
         <Section title="Résumés générés">
-          <Card style={{ paddingVertical: spacing.sm }}>
+          <Group>
             {history.data.map((h) => (
               <Row key={h.id} icon="time-outline" title={`Du ${dayMonth(h.period_start)} au ${dayMonth(h.period_end)}`} subtitle={`Créé le ${dayMonth(h.created_at.slice(0, 10))} · ${h.sections.length} section(s)`} />
             ))}
-          </Card>
+          </Group>
           <Text variant="small" muted>
             Seule la date de génération est conservée, pas le contenu du PDF.
           </Text>

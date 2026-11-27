@@ -1,102 +1,115 @@
 /**
- * MoodBalance design tokens.
+ * MoodBalance design tokens — « Lumière de fin d'après-midi ».
  *
- * Palette "Nocturne": a deep night blue anchors the identity, lavender carries
- * interaction, and soft data hues (all ≥ 3:1 against the surface) are reserved
- * for visualisations. Text pairs meet WCAG AA (≥ 4.5:1) on their backgrounds.
+ * A Mediterranean home in late-afternoon light: sunlit limewash ground, deep indigo
+ * shade for everything you can act on, ochre light for "now" and higher levels, olive
+ * wood for sleep, warm ink for text. Flat surfaces separated by hairlines, no shadows.
+ *
+ * Contrast (on the limewash ground #F1ECE6): ink 13.9:1, inkMuted 5.3:1, action 10.4:1,
+ * ochreText 4.6:1, oliveText 5.6:1, danger 5.5:1. Text never sits on ochre or olive fills.
  */
 export const palette = {
-  night900: '#151933',
-  night800: '#1E2340', // primary brand / hero surfaces
-  night700: '#2B3157',
-  night600: '#3D4473',
-  lavender600: '#6E61C4', // primary action (4.9:1 on white)
-  lavender500: '#8B7FD1',
-  lavender300: '#C3BBEB',
-  lavender100: '#ECE9F8',
-  violet400: '#9C8FB8', // desaturated violet
-  ivory: '#F7F5FB', // app background (off-white)
-  white: '#FFFFFF',
-  mist100: '#F1EFF6',
-  mist200: '#E4E1EC',
-  mist400: '#B7B2C6',
-  slate600: '#5B5873', // secondary text (6.3:1 on ivory)
-  slate800: '#2E2B42', // primary text
-  // data hues
-  dawn: '#E8A87C', // energy
-  sage: '#5E9E8F', // sleep
-  rose: '#D98AA5', // irritability
-  sky: '#6FA3D6', // stress
-  // feedback
-  success: '#3F8F72',
-  warning: '#B7791F',
-  danger: '#B4415E',
+  limewash: '#F1ECE6', // app ground
+  limewashLight: '#F8F5F1', // raised plane: inputs, sheets, selected rows
+  limewashShade: '#E7E0D7', // sunk plane: tracks, empty states
+  hairline: '#D8CEC3',
+  hairlineStrong: '#BFB3A6',
+  ink: '#2A2521',
+  inkMuted: '#5E564F',
+  inkFaint: '#8A7F75', // decorative / large text only (3.4:1)
+  indigo: '#2D3566', // the action colour: only what can be done now
+  indigoPressed: '#232A52',
+  indigoSoft: '#DEDDE8',
+  onIndigo: '#F8F5F1',
+  ochre: '#D49A3A', // light: "now", higher levels (fill only)
+  ochreSoft: '#F0DDB9',
+  ochreText: '#8A5E12',
+  olive: '#6F7A52', // sleep (fill)
+  oliveSoft: '#DADDCB',
+  oliveText: '#4E5638',
+  shade: '#5B6AA6', // lower levels (fill), the shade side of the day
+  shadeSoft: '#D6DAEA',
+  brick: '#9E3F2C', // destructive actions only, never a state of the person
+  brickSoft: '#F2DDD6',
 } as const;
 
 export const colors = {
-  background: palette.ivory,
-  surface: palette.white,
-  surfaceMuted: palette.mist100,
-  border: palette.mist200,
-  text: palette.slate800,
-  textMuted: palette.slate600,
-  textInverse: palette.white,
-  textInverseMuted: '#C9C6E0',
-  primary: palette.lavender600,
-  primarySoft: palette.lavender100,
-  hero: palette.night800,
-  heroElevated: palette.night700,
-  focus: palette.lavender500,
-  danger: palette.danger,
-  success: palette.success,
-  warning: palette.warning,
-  metric: {
-    mood: palette.lavender600,
-    energy: palette.dawn,
-    sleep: palette.sage,
-    stress: palette.sky,
-    irritability: palette.rose,
+  background: palette.limewash,
+  raised: palette.limewashLight,
+  sunk: palette.limewashShade,
+  hairline: palette.hairline,
+  hairlineStrong: palette.hairlineStrong,
+  text: palette.ink,
+  textMuted: palette.inkMuted,
+  textFaint: palette.inkFaint,
+  action: palette.indigo,
+  actionPressed: palette.indigoPressed,
+  actionSoft: palette.indigoSoft,
+  onAction: palette.onIndigo,
+  now: palette.ochre,
+  ochreHalo: palette.ochreSoft,
+  ochreText: palette.ochreText,
+  oliveText: palette.oliveText,
+  danger: palette.brick,
+  dangerSoft: palette.brickSoft,
+  /** Data series. Never used as text; every series is also labelled. */
+  series: {
+    mood: palette.shade,
+    energy: '#C98A28',
+    sleep: palette.olive,
+    stress: '#B0654C',
+    irritability: '#8C5C7E',
+    anxiety: '#4F7C8A',
+    agitation: '#A27A2E',
+    motivation: '#5F8A5A',
+    activity: '#7A6AA8',
+    impulsivity: '#9C5A4A',
   },
 } as const;
 
-export type MetricKey = keyof typeof colors.metric;
+export type SeriesKey = keyof typeof colors.series;
+
+/**
+ * Level scale 0–10: from the shade side of the day to its light, through limewash.
+ * Neither end is "bad": low is shade, high is light. Always paired with a number and words.
+ */
+export function levelColor(v: number | null | undefined): string {
+  if (v === null || v === undefined) return 'transparent';
+  const stops = ['#5B6AA6', '#7F8BB8', '#A9B1CF', '#CDCED9', '#E3DCD0', '#E9D3AC', '#E2B66E', '#D49A3A'];
+  const idx = Math.round((Math.max(0, Math.min(10, v)) / 10) * (stops.length - 1));
+  return stops[idx];
+}
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
-export const radii = { sm: 10, md: 16, lg: 24, xl: 32, pill: 999 } as const;
+export const radii = { sm: 8, md: 14, lg: 20, xl: 28, pill: 999 } as const;
 
 export const fonts = {
-  display: 'Fraunces_600SemiBold',
-  displayItalic: 'Fraunces_400Regular_Italic',
-  regular: 'Manrope_400Regular',
-  medium: 'Manrope_500Medium',
-  semibold: 'Manrope_600SemiBold',
-  bold: 'Manrope_700Bold',
+  display: 'BricolageGrotesque_600SemiBold',
+  displayMedium: 'BricolageGrotesque_500Medium',
+  body: 'AtkinsonHyperlegible_400Regular',
+  bodyBold: 'AtkinsonHyperlegible_700Bold',
+  bodyItalic: 'AtkinsonHyperlegible_400Regular_Italic',
 } as const;
 
+/** Type roles (mapped to iOS text styles / Material type scale). Sizes follow system font scaling. */
 export const typography = {
-  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.5 },
-  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
-  heading: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24 },
-  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
-  bodyStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 24 },
-  small: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
-  caption: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.4 },
-  metric: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44 },
+  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -0.6 },
+  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 29, letterSpacing: -0.3 },
+  heading: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 23 },
+  body: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25 },
+  bodyStrong: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 25 },
+  small: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
+  smallStrong: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 21 },
+  caption: { fontFamily: fonts.body, fontSize: 13, lineHeight: 17 },
+  figure: { fontFamily: fonts.display, fontSize: 44, lineHeight: 46, letterSpacing: -1 },
+  figureSmall: { fontFamily: fonts.displayMedium, fontSize: 22, lineHeight: 26, letterSpacing: -0.3 },
+  figureXs: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22 },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
 
-export const shadow = {
-  card: {
-    shadowColor: palette.night800,
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
-  },
-} as const;
-
-/** Minimum touch target (WCAG 2.5.5 / platform HIG). */
+/** Minimum touch target: 48dp (Android) ≥ 44pt (iOS). */
 export const HIT = 48;
 
-export const motion = { fast: 160, base: 240, slow: 420 } as const;
+/** Motion: short, ease-out, one authored moment per screen. Always skipped with reduced motion. */
+export const motion = { fast: 140, base: 220, slow: 480 } as const;

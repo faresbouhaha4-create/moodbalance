@@ -25,7 +25,8 @@ export interface User {
   created_at: ISODateTime;
 }
 
-export type HideableMetric = 'mood' | 'energy' | 'irritability' | 'stress' | 'sleep';
+export type Dimension = 'energy' | 'irritability' | 'stress' | 'anxiety' | 'agitation' | 'motivation' | 'activity' | 'impulsivity';
+export type HideableMetric = 'mood' | 'sleep' | Dimension;
 
 export interface Preferences {
   timezone: string;
@@ -37,6 +38,9 @@ export interface Preferences {
   goals: string[];
   reduce_motion: boolean;
   onboarding_completed: boolean;
+  checkin_dimensions: Dimension[];
+  /** ISO 3166 code chosen by the user; decides which emergency numbers are shown. */
+  country?: string | null;
 }
 
 export interface NotificationPrefs {
@@ -58,11 +62,8 @@ export interface Emotion {
   intensity?: number | null;
 }
 
-export interface MoodEntryInput {
+export interface MoodEntryInput extends Partial<Record<Dimension, number | null>> {
   mood: number;
-  energy?: number | null;
-  irritability?: number | null;
-  stress?: number | null;
   factors: string[];
   note?: string | null;
   emotions: Emotion[];
@@ -74,6 +75,7 @@ export interface MoodEntry extends MoodEntryInput {
   recorded_at: ISODateTime;
   local_date: ISODate;
   created_at: ISODateTime;
+  updated_at: ISODateTime;
 }
 
 export interface SleepInput {
@@ -127,13 +129,10 @@ export interface JournalEntry extends Omit<JournalInput, 'tags'> {
   updated_at: ISODateTime;
 }
 
-export interface DayPoint {
+export interface DayPoint extends Partial<Record<Dimension, number | null>> {
   date: ISODate;
   entries: number;
   mood?: number | null;
-  energy?: number | null;
-  irritability?: number | null;
-  stress?: number | null;
   sleep_minutes?: number | null;
   sleep_quality?: number | null;
 }
@@ -162,14 +161,20 @@ export interface AnalyticsOverview {
     days_with_mood: number;
     nights_with_sleep: number;
     mood?: MetricSummary;
-    energy?: MetricSummary;
-    irritability?: MetricSummary;
-    stress?: MetricSummary;
+  } & Partial<Record<Dimension, MetricSummary>> & {
     sleep?: { average_minutes: number | null; average_quality: number | null };
   };
   daily: DayPoint[];
   weekly: (Record<string, number | string | null> & { week: string; start: ISODate; days_tracked: number })[];
   insights: Insight[];
+  usual_comparison: {
+    recent_days: number;
+    usual_days: number;
+    rows: { metric: string; unit: 'minutes' | 'score'; recent: number; usual: number; difference: number; notable: boolean; recent_days: number; usual_days: number }[];
+    enough_data: boolean;
+    caution: string;
+  };
+  previous_period: { start: ISODate; end: ISODate; days_with_mood: number; sleep_minutes?: number | null } & Partial<Record<'mood' | Dimension, number | null>>;
   enough_data: boolean;
   min_days_required: number;
 }
@@ -179,7 +184,16 @@ export interface Dashboard {
   today: ISODate;
   hidden_metrics: HideableMetric[];
   checkins_today: { id: UUID; recorded_at: ISODateTime; mood: number; energy: number | null; stress: number | null }[];
-  last_sleep: { id: UUID; sleep_date: ISODate; duration_minutes: number; quality: number | null; awakenings: number } | null;
+  last_sleep: {
+    id: UUID;
+    sleep_date: ISODate;
+    duration_minutes: number;
+    quality: number | null;
+    awakenings: number;
+    bedtime: ISODateTime;
+    wake_time: ISODateTime;
+    usual_minutes: number | null;
+  } | null;
   week: DayPoint[];
   journal: { entries_last_7_days: number; last_entry_date: ISODate | null };
   wellness: {
@@ -275,10 +289,115 @@ export interface SessionInfo {
   current: boolean;
 }
 
+export type ContactMode = 'call' | 'sms';
+
+export interface EmergencyNumber {
+  service: string;
+  name: string;
+  call_label: string;
+  phone: string;
+  priority: number;
+  medical: boolean;
+  modes: ContactMode[];
+  source_url: string;
+  verified_at: ISODate;
+}
+
+export interface HelpLine {
+  name: string;
+  call_label: string;
+  phone: string;
+  modes: ContactMode[];
+  source_url: string;
+  verified_at: ISODate;
+}
+
 export interface CrisisResources {
   disclaimer: string;
+  call_notice: string;
+  no_phone_fallback: string;
+  /** Always false: MoodBalance never alerts emergency services itself. */
+  emergency_services_notified_automatically: false;
   universal_guidance: string[];
   directories: { title: string; url: string }[];
-  verified_contacts: { name: string; phone: string; source_url: string }[];
+  country: string | null;
+  country_known: boolean;
+  country_name: string | null;
+  emergency: EmergencyNumber[];
+  /** The medical emergency line (SAMU…), shown first and largest. Null when none is verified. */
+  medical_emergency: EmergencyNumber | null;
+  suicide_prevention: HelpLine[];
+  listening_services: HelpLine[];
+  sources: { title: string; url: string }[];
+  note: string | null;
+  verified_contacts: { name: string; phone: string; source_url: string | null }[];
   verified_at: ISODate | null;
+}
+
+export interface CrisisCountry {
+  code: string;
+  name: string;
+  dial_code: string;
+  verified_at: ISODate | null;
+}
+
+export type SosSituation = 'self_harm_fear' | 'suicidal_thoughts' | 'may_act' | 'immediate_danger' | 'contact_trusted';
+export type SosChannel = 'sms' | 'email';
+
+export interface TrustedContactInput {
+  kind: 'person' | 'professional';
+  name: string;
+  relationship_label?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  channels: SosChannel[];
+  priority?: number;
+  notify_simultaneously?: boolean;
+}
+
+export interface TrustedContact extends Required<TrustedContactInput> {
+  id: UUID;
+  consent_status: 'pending' | 'accepted' | 'declined' | 'revoked';
+  consent_channel: SosChannel | null;
+  consent_sent_at: ISODateTime | null;
+  consent_at: ISODateTime | null;
+  verified_channels: SosChannel[];
+  can_be_alerted: boolean;
+}
+
+export type SosNotificationStatus = 'created' | 'sending' | 'sent' | 'delivered' | 'failed' | 'acknowledged';
+
+export interface SosNotification {
+  id: UUID;
+  recipient_label: string;
+  recipient_kind: 'person' | 'professional';
+  channel: SosChannel;
+  status: SosNotificationStatus;
+  attempts: number;
+  error: string | null;
+  acknowledged_at: ISODateTime | null;
+  updated_at: ISODateTime;
+}
+
+export interface SosAlert {
+  id: UUID;
+  situation: SosSituation;
+  include_professional: boolean;
+  created_at: ISODateTime;
+  resolved_at: ISODateTime | null;
+  notifications: SosNotification[];
+  emergency_services_notified: false;
+}
+
+export interface SupportPlanFields {
+  warning_signs: string | null;
+  helpful_actions: string | null;
+  trusted_contacts: string | null;
+  care_agreements: string | null;
+  reminders_to_self: string | null;
+}
+
+export interface SupportPlan extends SupportPlanFields {
+  exists: boolean;
+  updated_at: ISODateTime | null;
 }

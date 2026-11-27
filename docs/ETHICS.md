@@ -37,3 +37,19 @@ recommandations de contenus) doit :
 - produire des `Insight` au même format, avec `basis` et `caution` ;
 - fonctionner sans envoyer le contenu du journal à un tiers, sauf consentement explicite dédié et cadre légal adapté ;
 - être relue par un·e professionnel·le de santé mentale avant mise en production.
+
+## Comparaison avec ses propres habitudes
+
+- Toujours la personne avec elle-même : 7 derniers jours comparés aux 28 précédents, jamais à une norme.
+- Minimums : 4 jours récents et 10 jours de référence par indicateur, sinon rien n'est affiché.
+- Vocabulaire descriptif uniquement (« plus court que d'habitude ») ; jamais « épisode », « manie », « rechute »
+  (un test automatisé le vérifie). Chaque comparaison rappelle qu'un écart n'a pas de signification médicale en soi.
+- Le plan de soutien est écrit par la personne, idéalement avec son soignant ; il n'est jamais analysé.
+
+## Jours difficiles et jours d'énergie haute
+
+- Check-in express par défaut (deux gestes), détails seulement sur demande.
+- Aucune série, aucun score de régularité, aucune récompense : rien qui pousse à « performer ».
+- Palette sans rouge ni vert pour les états : échelle de l'ombre (bas) à la lumière (haut), toujours doublée de
+  chiffres et de mots.
+- Animations rares, lentes, désactivées si le système ou la personne le demande.

@@ -1,13 +1,13 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { journalApi } from '@/api/endpoints';
-import { Button, Card, Chip, EmptyState, ErrorState, LoadingState, Screen, Text, TextField } from '@/components/ui';
+import { Button, Chip, EmptyState, ErrorState, LoadingState, Screen, Text, TextField } from '@/components/ui';
 import { qk } from '@/state/queryClient';
 import { colors, spacing } from '@/theme/tokens';
-import { longDate } from '@/utils/format';
+import { dayMonth, longDate, parseDay } from '@/utils/format';
 
 const PAGE = 20;
 
@@ -34,7 +34,7 @@ export default function Journal() {
   const items = entries.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <Screen title="Journal" subtitle="Ton espace privé. Écris à ton rythme." right={<Button label="Écrire" icon="create-outline" compact onPress={() => router.push('/journal/new')} />}>
+    <Screen title="Journal" subtitle="Ton espace privé et chiffré. Écris à ton rythme." right={<Button label="Écrire" icon="create-outline" compact onPress={() => router.push('/journal/new')} />}>
       <TextField label="Rechercher" value={search} onChangeText={setSearch} placeholder="Un mot, une émotion…" returnKeyType="search" />
       {!!tags.data?.length && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
@@ -55,29 +55,50 @@ export default function Journal() {
           <EmptyState icon="book-outline" title="Ton journal est vide" text="Quelques mots suffisent. Personne d'autre que toi ne peut les lire." action={{ label: 'Écrire ma première entrée', onPress: () => router.push('/journal/new') }} />
         )
       ) : (
-        <View style={{ gap: spacing.md }}>
-          <Text variant="small" muted>
+        <View>
+          <Text variant="small" muted style={{ marginTop: spacing.sm }}>
             {entries.data.pages[0].total} entrée{entries.data.pages[0].total > 1 ? 's' : ''}
           </Text>
-          {items.map((e) => (
-            <Card key={e.id} onPress={() => router.push({ pathname: '/journal/new', params: { id: e.id } })} accessibilityLabel={`${e.title ?? 'Entrée'} du ${longDate(e.entry_date)}. Ouvrir`}>
-              <Text variant="caption" muted>
-                {longDate(e.entry_date).toUpperCase()}
-              </Text>
-              {e.title ? <Text variant="heading">{e.title}</Text> : null}
-              <Text numberOfLines={3} color={colors.textMuted}>
-                {e.content}
-              </Text>
-              {(e.tags.length > 0 || e.emotions.length > 0) && (
-                <Text variant="small" color={colors.primary}>
-                  {[...e.tags.map((t) => `#${t.name}`), ...e.emotions].join('  ')}
-                </Text>
-              )}
-            </Card>
-          ))}
-          {entries.hasNextPage && <Button label="Voir plus" variant="ghost" loading={entries.isFetchingNextPage} onPress={() => entries.fetchNextPage()} />}
+          {items.map((e) => {
+            const d = parseDay(e.entry_date);
+            return (
+              <Pressable
+                key={e.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${e.title ?? 'Entrée'} du ${longDate(e.entry_date)}. Ouvrir`}
+                onPress={() => router.push({ pathname: '/journal/new', params: { id: e.id } })}
+                style={({ pressed }) => [styles.entry, pressed && { backgroundColor: colors.sunk }]}
+              >
+                <View style={styles.date}>
+                  <Text variant="figureSmall" tabular>
+                    {d.getDate()}
+                  </Text>
+                  <Text variant="caption" muted>
+                    {dayMonth(e.entry_date).split(' ')[1]}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  {e.title ? <Text variant="bodyStrong">{e.title}</Text> : null}
+                  <Text numberOfLines={e.title ? 2 : 3} color={colors.textMuted}>
+                    {e.content}
+                  </Text>
+                  {(e.tags.length > 0 || e.emotions.length > 0 || e.mood_entry_id) && (
+                    <Text variant="small" muted numberOfLines={1}>
+                      {[...e.tags.map((t) => `#${t.name}`), ...e.emotions, e.mood_entry_id ? 'lié à un check-in' : null].filter(Boolean).join(' · ')}
+                    </Text>
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+          {entries.hasNextPage && <Button label="Voir plus" variant="quiet" loading={entries.isFetchingNextPage} onPress={() => entries.fetchNextPage()} style={{ marginTop: spacing.md }} />}
         </View>
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  entry: { flexDirection: 'row', gap: spacing.lg, paddingVertical: spacing.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline },
+  date: { width: 44, alignItems: 'flex-start' },
+});

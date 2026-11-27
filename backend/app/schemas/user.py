@@ -4,7 +4,17 @@ from zoneinfo import available_timezones
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-HIDEABLE_METRICS = {"mood", "energy", "irritability", "stress", "sleep"}
+CHECKIN_DIMENSIONS = {
+    "energy",
+    "irritability",
+    "stress",
+    "anxiety",
+    "agitation",
+    "motivation",
+    "activity",
+    "impulsivity",
+}
+HIDEABLE_METRICS = {"mood", "sleep"} | CHECKIN_DIMENSIONS
 
 
 class UserOut(BaseModel):
@@ -32,6 +42,8 @@ class PreferencesOut(BaseModel):
     goals: list[str]
     reduce_motion: bool
     onboarding_completed: bool
+    checkin_dimensions: list[str]
+    country: str | None = None
 
 
 class PreferencesUpdate(BaseModel):
@@ -43,6 +55,8 @@ class PreferencesUpdate(BaseModel):
     hidden_metrics: list[str] | None = None
     goals: list[str] | None = Field(default=None, max_length=10)
     reduce_motion: bool | None = None
+    checkin_dimensions: list[str] | None = None
+    country: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
     onboarding_completed: bool | None = None
 
     @field_validator("timezone")
@@ -58,6 +72,13 @@ class PreferencesUpdate(BaseModel):
         if v is not None and not set(v) <= HIDEABLE_METRICS:
             raise ValueError(f"Valeurs autorisées : {sorted(HIDEABLE_METRICS)}")
         return v
+
+    @field_validator("checkin_dimensions")
+    @classmethod
+    def _dims(cls, v: list[str] | None) -> list[str] | None:
+        if v is not None and not set(v) <= CHECKIN_DIMENSIONS:
+            raise ValueError(f"Valeurs autorisées : {sorted(CHECKIN_DIMENSIONS)}")
+        return None if v is None else list(dict.fromkeys(v))
 
     @field_validator("mood_scale_labels")
     @classmethod

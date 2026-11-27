@@ -1,5 +1,5 @@
-import { Fraunces_400Regular_Italic, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
-import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
+import { AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_400Regular_Italic, AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible';
+import { BricolageGrotesque_500Medium, BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastHost } from '@/components/ui';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useReminderSync } from '@/hooks/useReminderSync';
 import { configureNotifications } from '@/services/notifications';
 import { useAuth } from '@/state/auth';
@@ -18,12 +19,37 @@ import { colors } from '@/theme/tokens';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 configureNotifications();
 
+const SIGNED_IN_SCREENS = [
+  'sleep/index',
+  'plan',
+  'wellness/index',
+  'wellness/[slug]',
+  'resources/index',
+  'resources/[slug]',
+  'reminders/index',
+  'reports/index',
+  'settings/index',
+  'settings/profile',
+  'settings/preferences',
+  'settings/privacy',
+  'settings/verify-email',
+  'settings/contacts',
+];
+
 function AppStack() {
   const status = useAuth((s) => s.status);
+  const reduced = useReducedMotion();
   useReminderSync(status === 'signedIn');
   const signedIn = status === 'signedIn';
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade_from_bottom' }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+        // Native push/sheet transitions; a crossfade when the person asked for less motion.
+        animation: reduced ? 'fade' : 'default',
+      }}
+    >
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(public)" />
       </Stack.Protected>
@@ -32,31 +58,24 @@ function AppStack() {
         <Stack.Screen name="mood/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="sleep/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="journal/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="wellness/index" />
-        <Stack.Screen name="wellness/[slug]" />
-        <Stack.Screen name="resources/index" />
-        <Stack.Screen name="resources/[slug]" />
-        <Stack.Screen name="reminders/index" />
-        <Stack.Screen name="reports/index" />
-        <Stack.Screen name="settings/profile" />
-        <Stack.Screen name="settings/preferences" />
-        <Stack.Screen name="settings/privacy" />
-        <Stack.Screen name="settings/verify-email" />
+        {SIGNED_IN_SCREENS.map((name) => (
+          <Stack.Screen key={name} name={name} />
+        ))}
       </Stack.Protected>
-      {/* Reachable signed in or out */}
-      <Stack.Screen name="support" options={{ presentation: 'modal' }} />
+      {/* Crisis information stays reachable signed in or out */}
+      <Stack.Screen name="crisis" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="sos" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Fraunces_600SemiBold,
-    Fraunces_400Regular_Italic,
-    Manrope_400Regular,
-    Manrope_500Medium,
-    Manrope_600SemiBold,
-    Manrope_700Bold,
+    BricolageGrotesque_500Medium,
+    BricolageGrotesque_600SemiBold,
+    AtkinsonHyperlegible_400Regular,
+    AtkinsonHyperlegible_400Regular_Italic,
+    AtkinsonHyperlegible_700Bold,
   });
   const status = useAuth((s) => s.status);
   const bootstrap = useAuth((s) => s.bootstrap);

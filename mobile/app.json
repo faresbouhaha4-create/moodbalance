@@ -10,7 +10,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "app.moodbalance",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "LSApplicationQueriesSchemes": ["tel", "telprompt", "sms"]
       }
     },
     "android": {

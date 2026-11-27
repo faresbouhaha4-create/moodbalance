@@ -2,6 +2,7 @@ import { api, request } from './client';
 import type {
   AnalyticsOverview,
   Consent,
+  CrisisCountry,
   CrisisResources,
   Dashboard,
   Exercise,
@@ -19,11 +20,17 @@ import type {
   Resource,
   ResourceSummary,
   SessionInfo,
+  SosAlert,
+  SosSituation,
   SleepInput,
   SleepRecord,
   SleepStats,
+  SupportPlan,
+  SupportPlanFields,
   Tag,
   TokenPair,
+  TrustedContact,
+  TrustedContactInput,
   User,
   WellnessProgress,
 } from './types';
@@ -132,4 +139,26 @@ export const remindersApi = {
 
 export const safetyApi = {
   crisis: (country?: string) => request<CrisisResources>('/safety/crisis-resources', { query: { country }, auth: false }),
+  countries: () => request<CrisisCountry[]>('/safety/countries', { auth: false }),
+};
+
+/** Help requests to the user's own trusted contacts. Never to emergency services (the user calls them). */
+export const sosApi = {
+  contacts: () => api.get<TrustedContact[]>('/sos/contacts'),
+  addContact: (body: TrustedContactInput) => api.post<TrustedContact>('/sos/contacts', body),
+  updateContact: (id: string, body: { relationship_label?: string | null; priority?: number; notify_simultaneously?: boolean }) =>
+    api.patch<TrustedContact>(`/sos/contacts/${id}`, body),
+  resendInvitation: (id: string) => api.post<TrustedContact>(`/sos/contacts/${id}/invite`),
+  removeContact: (id: string) => api.delete(`/sos/contacts/${id}`),
+  sendAlert: (body: { situation: SosSituation; include_professional?: boolean; contact_ids?: string[] | null; location?: string | null }) =>
+    api.post<SosAlert>('/sos/alerts', body),
+  alert: (id: string) => api.get<SosAlert>(`/sos/alerts/${id}`),
+  retry: (id: string) => api.post<SosAlert>(`/sos/alerts/${id}/retry`),
+  resolve: (id: string) => api.post<SosAlert>(`/sos/alerts/${id}/resolve`),
+};
+
+export const supportPlanApi = {
+  get: () => api.get<SupportPlan>('/support-plan'),
+  save: (body: SupportPlanFields) => api.put<SupportPlan>('/support-plan', body),
+  remove: () => api.delete('/support-plan'),
 };

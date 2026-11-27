@@ -31,7 +31,7 @@ from app.schemas.content import (
     WellnessProgress,
 )
 from app.services import reminder_service
-from app.services.safety import crisis_resources
+from app.services.safety import countries, crisis_resources
 from app.services.timeutils import as_aware
 
 # ---------------- Wellness ----------------
@@ -230,6 +230,12 @@ def delete_reminder(reminder_id: uuid.UUID, user: CurrentUser, db: DB):
 # ---------------- Safety ----------------
 
 safety = APIRouter(prefix="/safety", tags=["safety"])
+
+
+@safety.get("/countries")
+def get_countries() -> list[dict]:
+    """Countries whose emergency numbers have been verified (public)."""
+    return countries()
 
 
 @safety.get("/crisis-resources")

@@ -39,6 +39,7 @@ const PREFS = {
   goals: [],
   reduce_motion: true,
   onboarding_completed: true,
+  checkin_dimensions: ['energy', 'stress', 'irritability', 'activity'],
 };
 
 function renderScreen(ui: ReactElement) {
@@ -96,14 +97,22 @@ describe('Mood check-in journey', () => {
     await renderScreen(<MoodCheckIn />);
 
     // Save is disabled until a mood is chosen
-    const save = screen.getByLabelText('Choisis ton humeur pour continuer');
+    const save = screen.getByLabelText('Choisis ton humeur');
     expect(save.props.accessibilityState.disabled).toBe(true);
 
-    // Preferences load: irritability is hidden, custom emotion is offered
+    // Express by default: details stay folded until asked for
+    expect(screen.queryByLabelText('Stress')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Ajouter des détails'));
+
+    // Preferences load: chosen dimensions appear, irritability is hidden, custom emotion is offered
     expect(await screen.findByLabelText('Agité·e')).toBeTruthy();
+    expect(screen.getByLabelText('Activité')).toBeTruthy();
     expect(screen.queryByLabelText('Irritabilité')).toBeNull();
 
+    // From "not set", the first screen-reader adjustment lands mid-scale (5), the next moves by one
     await fireEvent(screen.getByLabelText('Humeur'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    await fireEvent(screen.getByLabelText('Humeur'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    await fireEvent(screen.getByLabelText('Stress'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
     await fireEvent(screen.getByLabelText('Stress'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
     await fireEvent.press(screen.getByLabelText('Agité·e'));
     await fireEvent.press(screen.getByLabelText('Travail'));
@@ -114,8 +123,13 @@ describe('Mood check-in journey', () => {
     expect(moodApi.create).toHaveBeenCalledWith({
       mood: 6,
       energy: null,
-      irritability: null,
+      motivation: null,
+      activity: null,
       stress: 4,
+      anxiety: null,
+      irritability: null,
+      agitation: null,
+      impulsivity: null,
       factors: ['Travail'],
       note: 'Journée chargée',
       emotions: [{ name: 'Agité·e' }],

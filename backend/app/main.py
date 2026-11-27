@@ -1,7 +1,7 @@
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, content, insights, me, tracking
+from app.api.routes import auth, content, insights, me, sos, support, tracking
 from app.core.config import get_settings
 from app.core.logging import AccessLogMiddleware, SecurityHeadersMiddleware, configure_logging, scrub_sentry_event
 
@@ -9,7 +9,7 @@ API_PREFIX = "/api/v1"
 
 DESCRIPTION = """
 API du produit **MoodBalance** — application de bien-être mental pour les personnes
-vivant avec un trouble cyclothymique.
+vivant avec un trouble du spectre bipolaire (types I et II, cyclothymie).
 
 MoodBalance n'est **pas** un dispositif médical : aucune fonctionnalité ne pose de
 diagnostic ni ne remplace un accompagnement professionnel.
@@ -63,6 +63,9 @@ def create_app() -> FastAPI:
         content.resources,
         content.reminders,
         content.safety,
+        support.router,
+        sos.router,
+        sos.public,
         content.admin,
     ):
         api.include_router(router)

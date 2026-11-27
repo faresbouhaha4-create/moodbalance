@@ -70,9 +70,19 @@ L'architecture prévoit d'ajouter d'autres « générateurs d'observations » au
 
 ### Design system
 
-- Palette : bleu nuit `#1E2340` (identité, surfaces héros), lavande `#6E61C4` (actions, contraste 4,9:1),
-  blanc cassé `#F7F5FB` (fond), teintes douces dédiées aux données (énergie, sommeil, stress, irritabilité).
-- Typographie : **Fraunces** (titres, chaleureuse et éditoriale) + **Manrope** (texte, très lisible).
-- Accessibilité : cibles ≥ 48 px, rôles et libellés pour lecteurs d'écran, `LevelPicker` réglable
-  (`adjustable` + actions incrément/décrément), texte agrandissable jusqu'à ×1,6,
-  animations désactivées si le système ou l'utilisateur le demande.
+Direction « Lumière de fin d'après-midi » : une maison méditerranéenne à l'heure dorée.
+
+- **Couleurs** (`src/theme/tokens.ts`) : fond chaulé `#F1ECE6`, encre `#2A2521`, indigo d'ombre `#2D3566` réservé
+  à ce qu'on peut faire maintenant, ocre `#D49A3A` pour « maintenant » et les niveaux hauts, olive `#6F7A52` pour le
+  sommeil. Pas d'ombres portées : plans à plat séparés par des filets. Échelle de niveau 0–10 de l'ombre à la lumière
+  (`levelColor`), jamais rouge/vert, toujours doublée d'un chiffre et de mots.
+- **Typographie** : Bricolage Grotesque (titres, chiffres) et Atkinson Hyperlegible (texte, conçue pour la lisibilité,
+  zéro barré). Rôles `display / title / heading / body / small / caption / figure`, mise à l'échelle système jusqu'à ×1,6.
+- **Composants** (`src/components/ui`) : `Button` (primary / secondary / quiet / danger), `LevelPicker` (échelle à
+  toucher ou glisser, réglable au lecteur d'écran, vide en pointillé), `Chip`, `Segmented`, `ToggleRow`, `TextField`,
+  `Screen`, `Section`, `Group` + `Row` (listes à filets), `Note`, états de chargement / vide / erreur, toast.
+- **Signature** (`src/components/charts`) : l'**arc du jour** (`DayArc`), la semaine en carreaux (`WeekStrip`), les nuits
+  sur un vrai axe horaire (`SleepTimeline`), la comparaison aux habitudes (`UsualComparison`), courbes et barres.
+- **Mouvement** : un seul moment écrit par écran (tracé de l'arc, apparition douce), ease-out, coupé si animations réduites.
+- **Navigation** : onglets Aujourd'hui · Historique · Journal · Analyse · Soutien ; Réglages depuis l'accueil ;
+  check-in, nuit et journal en modales natives ; transitions natives (fondu si animations réduites).

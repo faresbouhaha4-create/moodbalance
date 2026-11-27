@@ -25,9 +25,14 @@ def seed_content(db: Session) -> None:
         if not db.scalar(select(WellnessExercise.id).where(WellnessExercise.slug == data["slug"])):
             db.add(WellnessExercise(**data))
     for data in RESOURCES:
-        if not db.scalar(select(EducationalResource.id).where(EducationalResource.slug == data["slug"])):
+        existing = db.scalar(select(EducationalResource).where(EducationalResource.slug == data["slug"]))
+        if existing is None:
             # Unreviewed drafts are never auto-published in staging/production.
             db.add(EducationalResource(**data, review_status="pending_review", is_published=not production))
+        elif existing.review_status != "approved":
+            # Drafts stay managed by code until a clinician approves them; approved text is never touched.
+            for key in ("title", "summary", "body", "category", "reading_minutes", "sources"):
+                setattr(existing, key, data[key])
     db.commit()
 
 
@@ -37,6 +42,43 @@ def promote_admin(db: Session, email: str) -> None:
         raise SystemExit(f"No user with email {email}")
     user.is_admin = True
     db.commit()
+
+
+# Fictional demo entries (no real person, no sensitive data)
+DEMO_JOURNAL = [
+    (
+        "Une matinée plus calme",
+        "Marche de vingt minutes avant le travail. J'ai remarqué que je me sentais plus posé·e ensuite.",
+        ["Calme"],
+        ["marche", "routine"],
+    ),
+    (
+        "Journée chargée",
+        "Beaucoup de réunions, un peu d'irritabilité en fin d'après-midi. Coucher plus tôt ce soir.",
+        ["Fatigué·e"],
+        ["travail"],
+    ),
+    (
+        "Repas en famille",
+        "Bon moment avec ma sœur. Envie de garder ce rythme le week-end.",
+        ["Reconnaissant·e"],
+        ["famille"],
+    ),
+    (
+        "Sommeil agité",
+        "Réveillé·e deux fois. J'ai fait l'exercice de respiration, ça a aidé à me rendormir.",
+        ["Anxieux·se"],
+        ["sommeil", "respiration"],
+    ),
+    (
+        "Point avec ma psychiatre",
+        "On a relu mon plan de soutien ensemble. Je note mes signes à surveiller.",
+        ["Confiant·e"],
+        ["soins"],
+    ),
+    ("Dimanche tranquille", "Lecture et cuisine. Énergie stable toute la journée.", ["Serein·e"], ["repos"]),
+    ("Retour au sport", "Première séance depuis deux semaines. Fatigué·e mais content·e.", ["Fier·e"], ["sport"]),
+]
 
 
 def seed_demo(db: Session) -> None:
@@ -90,8 +132,9 @@ def seed_demo(db: Session) -> None:
                 )
             )
         if d % 4 == 0:
+            title, content, emotions, tags = DEMO_JOURNAL[(d // 4) % len(DEMO_JOURNAL)]
             journal.create(
-                JournalEntryCreate(content="Entrée de démonstration.", tags=["démo"], entry_date=wake.date())
+                JournalEntryCreate(title=title, content=content, emotions=emotions, tags=tags, entry_date=wake.date())
             )
     print(f"Demo user ready: {email} / DemoPassword1")  # noqa: T201
 

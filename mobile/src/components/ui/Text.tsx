@@ -7,18 +7,20 @@ interface Props extends TextProps {
   color?: string;
   muted?: boolean;
   center?: boolean;
+  tabular?: boolean;
 }
 
-export function Text({ variant = 'body', color, muted, center, style, ...rest }: Props) {
-  const isHeading = variant === 'display' || variant === 'title' || variant === 'heading';
+export function Text({ variant = 'body', color, muted, center, tabular, style, ...rest }: Props) {
+  const isHeading = variant === 'display' || variant === 'title';
   return (
     <RNText
       accessibilityRole={isHeading ? 'header' : undefined}
-      maxFontSizeMultiplier={1.6}
+      maxFontSizeMultiplier={variant === 'figure' || variant === 'display' ? 1.3 : 1.6}
       style={[
         typography[variant],
         { color: color ?? (muted ? colors.textMuted : colors.text) },
         center && { textAlign: 'center' },
+        tabular && { fontVariant: ['tabular-nums'] },
         style,
       ]}
       {...rest}

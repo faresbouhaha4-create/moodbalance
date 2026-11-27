@@ -21,7 +21,29 @@ from app.services.timeutils import as_aware, today_for, user_zone
 MIN_DAYS_FOR_TRENDS = 7
 MIN_PAIRS_FOR_COMPARISON = 7
 MIN_FACTOR_OCCURRENCES = 4
-METRICS = ("mood", "energy", "irritability", "stress")
+METRICS = ("mood", "energy", "irritability", "stress", "anxiety", "agitation", "motivation", "activity", "impulsivity")
+METRIC_LABELS = {
+    "mood": "humeur",
+    "energy": "énergie",
+    "irritability": "irritabilité",
+    "stress": "stress",
+    "anxiety": "anxiété",
+    "agitation": "agitation",
+    "motivation": "motivation",
+    "activity": "activité",
+    "impulsivity": "impulsivité",
+}
+# Personal-baseline comparison ("compared with your usual habits")
+RECENT_DAYS = 7
+USUAL_DAYS = 28
+MIN_RECENT_DAYS = 4
+MIN_USUAL_DAYS = 10
+NOTABLE_SCORE_DIFF = 1.5
+NOTABLE_SLEEP_DIFF_MIN = 45
+USUAL_CAUTION = (
+    "Un écart avec tes habitudes n'a pas de signification médicale en soi. "
+    "S'il t'interpelle, tu peux en parler avec ton ou ta professionnel·le de santé."
+)
 CAUTION = "Il s'agit d'une observation dans tes données, pas d'une relation de cause à effet."
 
 
@@ -32,6 +54,11 @@ class DayPoint:
     energy: float | None = None
     irritability: float | None = None
     stress: float | None = None
+    anxiety: float | None = None
+    agitation: float | None = None
+    motivation: float | None = None
+    activity: float | None = None
+    impulsivity: float | None = None
     sleep_minutes: int | None = None
     sleep_quality: float | None = None
     entries: int = 0
@@ -42,8 +69,7 @@ class DayPoint:
             "entries": self.entries,
             "mood": _r(self.mood),
             "energy": _r(self.energy),
-            "irritability": _r(self.irritability),
-            "stress": _r(self.stress),
+            **{m: _r(getattr(self, m)) for m in METRICS if m not in ("mood", "energy")},
             "sleep_minutes": self.sleep_minutes,
             "sleep_quality": _r(self.sleep_quality),
         }
@@ -84,9 +110,15 @@ def _pearson(xs: list[float], ys: list[float]) -> float | None:
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=True)) / (len(xs) * sx * sy)
 
 
+def _fr(v: float | None) -> str:
+    """One decimal, French notation (7,3)."""
+    return "—" if v is None else f"{v:.1f}".replace(".", ",")
+
+
 def _hours(minutes: float) -> str:
     h, m = divmod(round(minutes), 60)
-    return f"{h} h {m:02d}" if m else f"{h} h"
+    nb = "\u00a0"  # never split a duration across lines
+    return f"{h}{nb}h{nb}{m:02d}" if m else f"{h}{nb}h"
 
 
 class AnalyticsService:
@@ -161,9 +193,93 @@ class AnalyticsService:
             "daily": [p.as_dict(self.hidden) for p in series],
             "weekly": self._weekly(series),
             "insights": [i.__dict__ for i in self.insights(series)],
+            "usual_comparison": self.usual_comparison(end),
+            "previous_period": self._previous_summary(start, end),
             "enough_data": len(tracked) >= MIN_DAYS_FOR_TRENDS,
             "min_days_required": MIN_DAYS_FOR_TRENDS,
         }
+
+    def _previous_summary(self, start: date, end: date) -> dict:
+        """Same-length period just before, for period comparison (averages only)."""
+        length = (end - start).days + 1
+        p_end = start - timedelta(days=1)
+        p_start = p_end - timedelta(days=length - 1)
+        series = self.daily_series(p_start, p_end)
+        tracked = [p for p in series if p.entries]
+        out: dict = {"start": p_start.isoformat(), "end": p_end.isoformat(), "days_with_mood": len(tracked)}
+        for m in METRICS:
+            if m not in self.hidden:
+                out[m] = _r(_avg([getattr(p, m) for p in tracked]))
+        if "sleep" not in self.hidden:
+            out["sleep_minutes"] = _r(_avg([p.sleep_minutes for p in series if p.sleep_minutes]))
+        return out
+
+    def usual_comparison(self, end: date) -> dict:
+        """Last 7 days vs the 28 days before them: descriptive, per metric, with data minimums."""
+        recent = self.daily_series(end - timedelta(days=RECENT_DAYS - 1), end)
+        usual = self.daily_series(end - timedelta(days=RECENT_DAYS + USUAL_DAYS - 1), end - timedelta(days=RECENT_DAYS))
+        rows = []
+        keys = [m for m in ("mood", "energy", "activity", "motivation", "agitation", "anxiety") if m not in self.hidden]
+        if "sleep" not in self.hidden:
+            keys.append("sleep_minutes")
+        for key in keys:
+            r_vals = [getattr(p, key) for p in recent if getattr(p, key)]
+            u_vals = [getattr(p, key) for p in usual if getattr(p, key)]
+            if key != "sleep_minutes":
+                r_vals = [getattr(p, key) for p in recent if getattr(p, key) is not None]
+                u_vals = [getattr(p, key) for p in usual if getattr(p, key) is not None]
+            if len(r_vals) < MIN_RECENT_DAYS or len(u_vals) < MIN_USUAL_DAYS:
+                continue
+            r_avg, u_avg = mean(r_vals), mean(u_vals)
+            diff = r_avg - u_avg
+            threshold = NOTABLE_SLEEP_DIFF_MIN if key == "sleep_minutes" else NOTABLE_SCORE_DIFF
+            rows.append(
+                {
+                    "metric": "sleep" if key == "sleep_minutes" else key,
+                    "unit": "minutes" if key == "sleep_minutes" else "score",
+                    "recent": _r(r_avg),
+                    "usual": _r(u_avg),
+                    "difference": _r(diff),
+                    "notable": abs(diff) >= threshold,
+                    "recent_days": len(r_vals),
+                    "usual_days": len(u_vals),
+                }
+            )
+        return {
+            "recent_days": RECENT_DAYS,
+            "usual_days": USUAL_DAYS,
+            "rows": rows,
+            "enough_data": bool(rows),
+            "caution": USUAL_CAUTION,
+        }
+
+    def _usual_insight(self, end: date) -> Insight | None:
+        comp = self.usual_comparison(end)
+        notable = [r for r in comp["rows"] if r["notable"]]
+        if not notable:
+            return None
+        parts = []
+        for r in notable[:3]:
+            if r["metric"] == "sleep":
+                word = "plus court" if r["difference"] < 0 else "plus long"
+                parts.append(
+                    f"ton sommeil moyen ({_hours(r['recent'])}) est {word} que d'habitude ({_hours(r['usual'])})"
+                )
+            else:
+                word = "plus haute" if r["difference"] > 0 else "plus basse"
+                label = METRIC_LABELS[r["metric"]]
+                poss = "ta" if label[0] not in "aeéiou" else "ton"
+                values = f"{_fr(r['recent'])} contre {_fr(r['usual'])} sur 10"
+                parts.append(f"{poss} {label} moyenne est {word} que d'habitude ({values})")
+        return Insight(
+            id="changes_from_usual",
+            title="Par rapport à tes habitudes",
+            text=f"Ces {RECENT_DAYS} derniers jours, "
+            + " ; ".join(parts)
+            + f", en comparant aux {USUAL_DAYS} jours précédents.",
+            basis={"recent_days": RECENT_DAYS, "usual_days": USUAL_DAYS, "metrics": len(notable)},
+            caution=USUAL_CAUTION,
+        )
 
     def _weekly(self, series: list[DayPoint]) -> list[dict]:
         weeks: dict[tuple[int, int], list[DayPoint]] = defaultdict(list)
@@ -203,6 +319,9 @@ class AnalyticsService:
                 )
             ]
         out: list[Insight] = []
+        usual = self._usual_insight(series[-1].date)
+        if usual:
+            out.append(usual)
         if "sleep" not in self.hidden:
             for metric, label in (("energy", "énergie"), ("mood", "humeur")):
                 if metric in self.hidden:
@@ -252,7 +371,7 @@ class AnalyticsService:
             text=(
                 f"Sur les {n_days} derniers jours, les jours où tu as enregistré moins de sommeil "
                 f"(moins de {_hours(cut)}) ont aussi montré {noun} {direction} en moyenne "
-                f"({mean(low):.1f}/10 contre {mean(high):.1f}/10 les autres jours)."
+                f"({_fr(mean(low))}/10 contre {_fr(mean(high))}/10 les autres jours)."
             ),
             basis={
                 "paired_days": len(pairs),
@@ -271,7 +390,7 @@ class AnalyticsService:
             title="Amplitude de ton humeur",
             text=(
                 f"Sur les {n_days} derniers jours, ta moyenne quotidienne d'humeur a varié "
-                f"entre {min(vals):.1f} et {max(vals):.1f} sur 10. "
+                f"entre {_fr(min(vals))} et {_fr(max(vals))} sur 10. "
                 "Observer ces variations peut être utile à partager avec un professionnel de santé."
             ),
             basis={"days": len(vals), "min": _r(min(vals)), "max": _r(max(vals)), "std_dev": _r(spread)},
@@ -300,8 +419,8 @@ class AnalyticsService:
             title="Un facteur qui revient",
             text=(
                 f"Sur les {n_days} derniers jours, les observations où tu as noté « {factor} » "
-                f"({count} fois) ont une humeur moyenne de {avg_with:.1f}/10, "
-                f"contre {avg_without:.1f}/10 pour les autres."
+                f"({count} fois) ont une humeur moyenne de {_fr(avg_with)}/10, "
+                f"contre {_fr(avg_without)}/10 pour les autres."
             ),
             basis={"factor": factor, "occurrences": count, "avg_with": _r(avg_with), "avg_without": _r(avg_without)},
         )

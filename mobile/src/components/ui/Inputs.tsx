@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { PanResponder, Platform, Pressable, StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, fonts, HIT, radii, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
-const tap = () => {
+const tick = () => {
   if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => undefined);
 };
 
@@ -23,14 +23,21 @@ export function TextField({ label, error, hint, secure, multiline, style, ...res
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: spacing.xs }}>
-      <Text variant="small" muted>
-        {label}
-      </Text>
-      <View style={[styles.field, multiline && { minHeight: 140, alignItems: 'flex-start' }, focused && { borderColor: colors.focus }, !!error && { borderColor: colors.danger }]}>
+      <Text variant="smallStrong">{label}</Text>
+      <View
+        style={[
+          styles.field,
+          multiline && { minHeight: 132, alignItems: 'flex-start' },
+          focused && { borderColor: colors.action, borderWidth: 1.5 },
+          !!error && { borderColor: colors.danger, borderWidth: 1.5 },
+        ]}
+      >
         <TextInput
           accessibilityLabel={label}
           accessibilityHint={hint}
           placeholderTextColor={colors.textMuted}
+          selectionColor={colors.action}
+          cursorColor={colors.action}
           secureTextEntry={hidden}
           multiline={multiline}
           onFocus={() => setFocused(true)}
@@ -39,15 +46,18 @@ export function TextField({ label, error, hint, secure, multiline, style, ...res
           {...rest}
         />
         {secure && (
-          <Pressable accessibilityRole="button" accessibilityLabel={hidden ? 'Afficher le mot de passe' : 'Masquer le mot de passe'} onPress={() => setHidden((h) => !h)} style={styles.eye}>
+          <Pressable accessibilityRole="button" accessibilityLabel={hidden ? 'Afficher le mot de passe' : 'Masquer le mot de passe'} onPress={() => setHidden((h) => !h)} style={styles.adorn}>
             <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={colors.textMuted} />
           </Pressable>
         )}
       </View>
       {error ? (
-        <Text variant="small" color={colors.danger} accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <View style={styles.errorRow} accessibilityLiveRegion="polite">
+          <Ionicons name="alert-circle-outline" size={16} color={colors.danger} />
+          <Text variant="small" color={colors.danger} style={{ flex: 1 }}>
+            {error}
+          </Text>
+        </View>
       ) : hint ? (
         <Text variant="small" muted>
           {hint}
@@ -57,14 +67,18 @@ export function TextField({ label, error, hint, secure, multiline, style, ...res
   );
 }
 
-/** 0–10 (or custom range) scale. Fully operable with screen readers via adjustable actions. */
+/**
+ * A 0–10 (or custom range) scale, drawn as a track you tap or drag.
+ * Screen readers get an adjustable control with increment/decrement actions.
+ * An empty value is shown by a dotted track (state by shape, not only colour).
+ */
 export function LevelPicker({
   label,
   value,
   onChange,
   min = 0,
   max = 10,
-  color = colors.primary,
+  color = colors.action,
   lowLabel,
   highLabel,
   valueLabel,
@@ -81,51 +95,89 @@ export function LevelPicker({
   valueLabel?: (v: number) => string | undefined;
   optional?: boolean;
 }) {
-  const steps = Array.from({ length: max - min + 1 }, (_, i) => min + i);
-  const described = value === null ? 'non renseigné' : `${value} sur ${max}${valueLabel?.(value) ? `, ${valueLabel(value)}` : ''}`;
+  const width = useRef(1);
+  const last = useRef<number | null>(value);
+  last.current = value;
+
+  const setFromX = (x: number) => {
+    const ratio = Math.max(0, Math.min(1, x / width.current));
+    const v = Math.round(min + ratio * (max - min));
+    if (v !== last.current) {
+      tick();
+      last.current = v;
+      onChange(v);
+    }
+  };
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > Math.abs(g.dy),
+        onPanResponderGrant: (e) => setFromX(e.nativeEvent.locationX),
+        onPanResponderMove: (e) => setFromX(e.nativeEvent.locationX),
+        onPanResponderTerminationRequest: () => false,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [min, max, onChange],
+  );
+
+  const words = value === null ? undefined : valueLabel?.(value);
+  const described = value === null ? 'non renseigné' : `${value} sur ${max}${words ? `, ${words}` : ''}`;
+  const ratio = value === null ? 0 : (value - min) / (max - min);
+
   return (
-    <View
-      style={{ gap: spacing.sm }}
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={label}
-      accessibilityValue={{ text: described }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => {
-        const cur = value ?? Math.round((min + max) / 2);
-        if (e.nativeEvent.actionName === 'increment') onChange(Math.min(max, cur + 1));
-        if (e.nativeEvent.actionName === 'decrement') onChange(Math.max(min, cur - 1));
-      }}
-    >
+    <View style={{ gap: spacing.xs }}>
       <View style={styles.levelHead}>
-        <Text variant="bodyStrong">{label}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Text variant="small" color={value === null ? colors.textMuted : color}>
-            {value === null ? (optional ? 'Facultatif' : '—') : `${value}${valueLabel?.(value) ? ` · ${valueLabel(value)}` : ''}`}
+        <Text variant="bodyStrong" style={{ flex: 1 }}>
+          {label}
+        </Text>
+        {value === null ? (
+          <Text variant="small" color={optional ? colors.textMuted : colors.action}>
+            {optional ? 'Facultatif' : 'Touche la ligne'}
           </Text>
-          {optional && value !== null && (
-            <Pressable accessibilityLabel={`Effacer ${label}`} onPress={() => onChange(null)} hitSlop={10}>
-              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-            </Pressable>
-          )}
-        </View>
+        ) : (
+          <View style={styles.levelValue}>
+            <Text variant="figureSmall" tabular>
+              {value}
+            </Text>
+            {words && (
+              <Text variant="small" muted>
+                {words}
+              </Text>
+            )}
+          </View>
+        )}
+        {optional && value !== null && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Effacer ${label}`} onPress={() => onChange(null)} hitSlop={10} style={styles.clear}>
+            <Ionicons name="close" size={18} color={colors.textMuted} />
+          </Pressable>
+        )}
       </View>
-      <View style={styles.levelRow} importantForAccessibility="no-hide-descendants">
-        {steps.map((n) => {
-          const active = value !== null && n <= value;
-          const selected = n === value;
-          return (
-            <Pressable
-              key={n}
-              onPress={() => {
-                tap();
-                onChange(n);
-              }}
-              hitSlop={{ top: 12, bottom: 12 }}
-              style={[styles.levelDot, { backgroundColor: active ? color : colors.surfaceMuted, opacity: active ? 0.35 + 0.65 * ((n - min + 1) / steps.length) : 1 }, selected && styles.levelSelected]}
-            />
-          );
-        })}
+      <View
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={label}
+        accessibilityValue={{ text: described }}
+        accessibilityHint="Balaye vers le haut ou le bas pour ajuster"
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => {
+          const cur = value ?? Math.round((min + max) / 2);
+          if (e.nativeEvent.actionName === 'increment') onChange(Math.min(max, value === null ? cur : cur + 1));
+          if (e.nativeEvent.actionName === 'decrement') onChange(Math.max(min, value === null ? cur : cur - 1));
+        }}
+        onLayout={(e) => (width.current = Math.max(1, e.nativeEvent.layout.width))}
+        style={styles.trackArea}
+        {...pan.panHandlers}
+      >
+        <View pointerEvents="none" style={[styles.track, value === null && styles.trackEmpty]}>
+          {value !== null && <View style={[styles.fill, { width: `${ratio * 100}%`, backgroundColor: color }]} />}
+        </View>
+        <View pointerEvents="none" style={styles.ticks}>
+          {Array.from({ length: max - min + 1 }, (_, i) => (
+            <View key={i} style={[styles.tickDot, value !== null && i + min <= value && { backgroundColor: colors.raised }]} />
+          ))}
+        </View>
+        {value !== null && <View pointerEvents="none" style={[styles.thumb, { left: `${ratio * 100}%`, borderColor: color }]} />}
       </View>
       {(lowLabel || highLabel) && (
         <View style={styles.levelHead}>
@@ -148,13 +200,18 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       accessibilityState={{ checked: !!selected }}
       accessibilityLabel={label}
       onPress={() => {
-        tap();
+        tick();
         onPress?.();
       }}
-      style={[styles.chip, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={({ pressed }) => [styles.chip, selected && styles.chipOn, pressed && !selected && { backgroundColor: colors.sunk }]}
     >
-      {icon && <Ionicons name={icon} size={14} color={selected ? colors.textInverse : colors.textMuted} />}
-      <Text variant="small" color={selected ? colors.textInverse : colors.text}>
+      {selected ? (
+        <Ionicons name="checkmark" size={15} color={colors.onAction} />
+      ) : (
+        icon && <Ionicons name={icon} size={15} color={colors.textMuted} />
+      )}
+      <Text variant="small" color={selected ? colors.onAction : colors.text}>
         {label}
       </Text>
     </Pressable>
@@ -172,7 +229,7 @@ export function ChipSelector({ options, selected, onChange, allowCustom, customP
     setDraft('');
   };
   return (
-    <View style={{ gap: spacing.sm }}>
+    <View style={{ gap: spacing.md }}>
       <View style={styles.chipWrap}>
         {all.map((o) => (
           <Chip key={o} label={o} selected={selected.includes(o)} onPress={() => toggle(o)} />
@@ -185,14 +242,15 @@ export function ChipSelector({ options, selected, onChange, allowCustom, customP
             onChangeText={setDraft}
             placeholder={customPlaceholder}
             placeholderTextColor={colors.textMuted}
+            selectionColor={colors.action}
             onSubmitEditing={add}
             returnKeyType="done"
             maxLength={48}
             accessibilityLabel={customPlaceholder}
             style={styles.input}
           />
-          <Pressable accessibilityRole="button" accessibilityLabel="Ajouter" onPress={add} style={styles.eye}>
-            <Ionicons name="add-circle" size={26} color={colors.primary} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Ajouter" onPress={add} style={styles.adorn}>
+            <Ionicons name="add" size={24} color={colors.action} />
           </Pressable>
         </View>
       )}
@@ -200,9 +258,9 @@ export function ChipSelector({ options, selected, onChange, allowCustom, customP
   );
 }
 
-export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+export function Segmented<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label?: string }) {
   return (
-    <View style={styles.segment} accessibilityRole="tablist">
+    <View style={styles.segment} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -210,13 +268,14 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            accessibilityLabel={o.label}
             onPress={() => {
-              tap();
+              tick();
               onChange(o.value);
             }}
             style={[styles.segmentItem, active && styles.segmentActive]}
           >
-            <Text variant="small" color={active ? colors.text : colors.textMuted}>
+            <Text variant={active ? 'smallStrong' : 'small'} color={active ? colors.text : colors.textMuted} numberOfLines={1}>
               {o.label}
             </Text>
           </Pressable>
@@ -226,11 +285,11 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   );
 }
 
-export function ToggleRow({ label, description, value, onChange }: { label: string; description?: string; value: boolean; onChange: (v: boolean) => void }) {
+export function ToggleRow({ label, description, value, onChange, last }: { label: string; description?: string; value: boolean; onChange: (v: boolean) => void; last?: boolean }) {
   return (
-    <View style={styles.toggle}>
-      <View style={{ flex: 1 }}>
-        <Text variant="bodyStrong">{label}</Text>
+    <View style={[styles.toggle, !last && styles.toggleLine]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text>{label}</Text>
         {description && (
           <Text variant="small" muted>
             {description}
@@ -239,10 +298,12 @@ export function ToggleRow({ label, description, value, onChange }: { label: stri
       </View>
       <Switch
         accessibilityLabel={label}
+        accessibilityHint={description}
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.primary, false: colors.border }}
-        thumbColor={colors.surface}
+        trackColor={{ true: colors.action, false: colors.hairlineStrong }}
+        thumbColor={Platform.OS === 'android' ? colors.raised : undefined}
+        ios_backgroundColor={colors.hairlineStrong}
       />
     </View>
   );
@@ -254,31 +315,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: HIT + 4,
     borderRadius: radii.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    backgroundColor: colors.raised,
     paddingHorizontal: spacing.md,
   },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.text, paddingVertical: spacing.sm },
-  eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  levelHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  levelRow: { flexDirection: 'row', gap: 4 },
-  levelDot: { flex: 1, height: 28, borderRadius: 8 },
-  levelSelected: { transform: [{ scaleY: 1.25 }], borderWidth: 2, borderColor: colors.surface },
+  input: { flex: 1, fontFamily: fonts.body, fontSize: 17, color: colors.text, paddingVertical: spacing.sm },
+  adorn: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' },
+  errorRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
+  levelHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  levelValue: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  clear: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  trackArea: { height: HIT, justifyContent: 'center' },
+  track: { height: 10, borderRadius: 5, backgroundColor: colors.sunk, overflow: 'hidden' },
+  trackEmpty: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.hairlineStrong },
+  fill: { height: '100%', borderRadius: 5 },
+  ticks: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2 },
+  tickDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.hairlineStrong },
+  thumb: { position: 'absolute', width: 28, height: 28, marginLeft: -14, borderRadius: 14, backgroundColor: colors.raised, borderWidth: 3 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 38,
+    minHeight: 40,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: colors.hairlineStrong,
   },
+  chipOn: { backgroundColor: colors.action, borderColor: colors.action },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  segment: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, padding: 4 },
-  segmentItem: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
-  segmentActive: { backgroundColor: colors.surface, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 6, elevation: 1 },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: HIT + 8 },
+  segment: { flexDirection: 'row', backgroundColor: colors.sunk, borderRadius: radii.pill, padding: 3 },
+  segmentItem: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, paddingHorizontal: spacing.xs },
+  segmentActive: { backgroundColor: colors.raised, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.hairlineStrong },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: HIT + 8, paddingVertical: spacing.sm },
+  toggleLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline },
 });

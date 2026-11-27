@@ -6,7 +6,7 @@ import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { sleepApi } from '@/api/endpoints';
 import type { SleepInput } from '@/api/types';
-import { Button, Card, IconButton, LevelPicker, Screen, Section, Text, TextField, toast } from '@/components/ui';
+import { Button, IconButton, LevelPicker, Screen, Section, Text, TextField, toast } from '@/components/ui';
 import { invalidateTracking, qk, queryClient } from '@/state/queryClient';
 import { colors, HIT, radii, spacing } from '@/theme/tokens';
 import { duration, minutesBetween, time } from '@/utils/format';
@@ -107,44 +107,44 @@ export default function SleepEntry() {
         />
       }
     >
-      <Card tone="hero" style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
-        <Text variant="caption" color={colors.textInverseMuted}>
-          DURÉE CALCULÉE
-        </Text>
-        <Text variant="display" color={colors.textInverse} accessibilityLiveRegion="polite">
+      <View style={styles.summary} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Durée calculée : ${duration(minutes)}`}>
+        <Text variant="figure" tabular>
           {duration(minutes)}
         </Text>
-      </Card>
-      <Card>
-        <View style={{ flexDirection: 'row', gap: spacing.lg }}>
-          <TimeField label="Coucher" value={bed} onChange={setBed} />
-          <TimeField label="Réveil" value={wake} onChange={setWake} />
-        </View>
-      </Card>
-      <Card style={{ gap: spacing.xl }}>
-        <LevelPicker label="Qualité ressentie" value={quality} onChange={setQuality} min={1} max={5} color={colors.metric.sleep} lowLabel="Très mauvaise" highLabel="Très bonne" optional />
+        <Text variant="small" muted>
+          Durée calculée, de {time(bedtime)} à {time(wake)}
+        </Text>
+      </View>
+      <View style={styles.times}>
+        <TimeField label="Coucher" value={bed} onChange={setBed} />
+        <TimeField label="Réveil" value={wake} onChange={setWake} />
+      </View>
+      <View style={{ gap: spacing.xl, marginTop: spacing.lg }}>
+        <LevelPicker label="Qualité ressentie" value={quality} onChange={setQuality} min={1} max={5} color={colors.series.sleep} lowLabel="Très mauvaise" highLabel="Très bonne" optional />
         <View style={styles.counter}>
           <Text variant="bodyStrong" style={{ flex: 1 }}>
-            Réveils nocturnes
+            Réveils dans la nuit
           </Text>
-          <IconButton icon="remove-circle-outline" label="Un réveil de moins" onPress={() => setAwakenings((a) => Math.max(0, a - 1))} color={colors.primary} />
-          <Text variant="title" accessibilityLabel={`${awakenings} réveils`} style={{ minWidth: 28, textAlign: 'center' }}>
+          <IconButton icon="remove-circle-outline" label="Un réveil de moins" onPress={() => setAwakenings((a) => Math.max(0, a - 1))} color={colors.action} />
+          <Text variant="figureSmall" tabular accessibilityLabel={`${awakenings} réveils`} style={{ minWidth: 28, textAlign: 'center' }}>
             {awakenings}
           </Text>
-          <IconButton icon="add-circle-outline" label="Un réveil de plus" onPress={() => setAwakenings((a) => Math.min(50, a + 1))} color={colors.primary} />
+          <IconButton icon="add-circle-outline" label="Un réveil de plus" onPress={() => setAwakenings((a) => Math.min(50, a + 1))} color={colors.action} />
         </View>
-      </Card>
+      </View>
       <Section title="Commentaire">
         <TextField label="Facultatif" value={comment} onChangeText={setComment} multiline maxLength={1000} placeholder="Rêves, bruit, ressenti au réveil…" />
       </Section>
       <Text variant="small" muted>
-        Saisie manuelle. L'intégration Apple Santé / Health Connect est prévue dans une prochaine version.
+        Saisie manuelle. L’import depuis Apple Santé ou Health Connect n’est pas encore disponible.
       </Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  timeBtn: { minHeight: HIT + 8, borderRadius: radii.md, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  summary: { gap: 2, paddingVertical: spacing.md },
+  times: { flexDirection: 'row', gap: spacing.lg },
+  timeBtn: { minHeight: HIT + 8, borderRadius: radii.md, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center' },
   counter: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

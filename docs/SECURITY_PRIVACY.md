@@ -13,7 +13,7 @@ Les données de MoodBalance (humeur, sommeil, journal) sont des **données de sa
 | Réinitialisation | Jeton aléatoire 384 bits, haché, 30 min, usage unique, révoque toutes les sessions | `auth_service.py` |
 | Vérification d'email | Code à 6 chiffres haché (lié à l'utilisateur), 30 min, 5 essais puis invalidé, anciens codes invalidés à chaque envoi, comparaison à temps constant | `auth_service.py` |
 | Autorisation | Toute ressource privée passe par `OwnedRepository` (filtre `user_id`) ; 404 sur les données d'autrui ; rôle admin pour les contenus | `repositories/base.py` |
-| Chiffrement au repos | Journal (titre + contenu), notes d'humeur, commentaires de sommeil chiffrés (Fernet : AES-128-CBC + HMAC-SHA256) avec une clé distincte de la base | `db/base.py` |
+| Chiffrement au repos | Journal (titre + contenu), notes d'humeur, commentaires de sommeil, plan de soutien (5 champs) chiffrés (Fernet : AES-128-CBC + HMAC-SHA256) avec une clé distincte de la base | `db/base.py` |
 | Chiffrement en transit | HTTPS obligatoire derrière le reverse proxy ; HSTS envoyé par l'API | `core/logging.py` |
 | Validation | Pydantic strict : bornes, longueurs, fuseaux horaires, dates futures refusées | `schemas/` |
 | Limitation de débit | 10 req/min/IP sur `/auth/*` (Redis requis dès plus d'un worker ou d'une instance) | `core/rate_limit.py` |

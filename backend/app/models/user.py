@@ -52,6 +52,12 @@ class UserPreferences(UUIDPk, Timestamps, Base):
     hidden_metrics: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     goals: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     reduce_motion: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Country for emergency numbers (ISO 3166-1 alpha-2), chosen by the user, never guessed
+    country: Mapped[str | None] = mapped_column(String(2))
+    # Optional dimensions shown in the detailed check-in (mood is always asked)
+    checkin_dimensions: Mapped[list] = mapped_column(
+        JSON, default=lambda: ["energy", "stress", "irritability"], nullable=False
+    )
     onboarding_completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     user: Mapped[User] = relationship(back_populates="preferences")

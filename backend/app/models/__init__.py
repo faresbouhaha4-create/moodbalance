@@ -6,6 +6,8 @@ from app.models.content import (
     SavedResource,
     WellnessExercise,
 )
+from app.models.sos import SosAlert, SosNotification, TrustedContact
+from app.models.support import SupportPlan
 from app.models.tracking import (
     JournalEntry,
     JournalTag,
@@ -40,6 +42,10 @@ __all__ = [
     "ReportExport",
     "SavedResource",
     "SleepRecord",
+    "SosAlert",
+    "SosNotification",
+    "TrustedContact",
+    "SupportPlan",
     "User",
     "UserPreferences",
     "WellnessExercise",

@@ -1,47 +1,53 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 
 import { ApiError } from '@/api/client';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { colors, radii, spacing } from '@/theme/tokens';
+import { colors, motion, radii, spacing } from '@/theme/tokens';
 
 import { Button } from './Button';
 import { Text } from './Text';
 
 export function Skeleton({ height = 16, width = '100%', style }: { height?: number; width?: ViewStyle['width']; style?: ViewStyle }) {
   const reduced = useReducedMotion();
-  const v = useRef(new Animated.Value(0.5)).current;
+  const v = useRef(new Animated.Value(0.55)).current;
   useEffect(() => {
     if (reduced) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(v, { toValue: 0.5, duration: 700, useNativeDriver: true }),
+        Animated.timing(v, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0.55, duration: 800, useNativeDriver: true }),
       ]),
     );
     loop.start();
     return () => loop.stop();
   }, [v, reduced]);
-  return <Animated.View style={[{ height, width, borderRadius: radii.sm, backgroundColor: colors.border, opacity: v }, style]} />;
+  return <Animated.View style={[{ height, width, borderRadius: radii.sm, backgroundColor: colors.sunk, opacity: v }, style]} />;
 }
 
+/** Placeholder shaped like the screen it stands for: a title line, a figure, rows. */
 export function LoadingState({ lines = 3 }: { lines?: number }) {
   return (
-    <View style={{ gap: spacing.md }} accessibilityLabel="Chargement" accessibilityRole="progressbar">
+    <View style={{ gap: spacing.lg, paddingTop: spacing.sm }} accessibilityLabel="Chargement" accessibilityRole="progressbar">
+      <Skeleton height={120} style={{ borderRadius: radii.lg }} />
       {Array.from({ length: lines }, (_, i) => (
-        <Skeleton key={i} height={i === 0 ? 120 : 72} style={{ borderRadius: radii.lg }} />
+        <View key={i} style={{ gap: spacing.sm }}>
+          <Skeleton height={14} width="40%" />
+          <Skeleton height={14} width={i % 2 ? '70%' : '85%'} />
+        </View>
       ))}
     </View>
   );
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const message = error instanceof ApiError ? error.message : 'Impossible de charger ces informations.';
+  const message = error instanceof ApiError ? error.message : 'Impossible de charger ces informations pour le moment.';
   return (
     <View style={styles.center} accessibilityLiveRegion="polite">
-      <Ionicons name="cloud-offline-outline" size={32} color={colors.textMuted} />
+      <Ionicons name="cloud-offline-outline" size={28} color={colors.textMuted} />
       <Text center muted>
         {message}
       </Text>
@@ -53,23 +59,21 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 export function EmptyState({ icon, title, text, action }: { icon: keyof typeof Ionicons.glyphMap; title: string; text?: string; action?: { label: string; onPress: () => void } }) {
   return (
     <View style={styles.center}>
-      <View style={styles.emptyIcon}>
-        <Ionicons name={icon} size={26} color={colors.primary} />
-      </View>
+      <Ionicons name={icon} size={28} color={colors.textMuted} />
       <Text variant="heading" center>
         {title}
       </Text>
       {text && (
-        <Text center muted>
+        <Text center muted style={{ maxWidth: 320 }}>
           {text}
         </Text>
       )}
-      {action && <Button label={action.label} compact onPress={action.onPress} />}
+      {action && <Button label={action.label} variant="secondary" compact onPress={action.onPress} style={{ marginTop: spacing.xs }} />}
     </View>
   );
 }
 
-// ---------- Toast (non-intrusive feedback after saving) ----------
+// ---------- Toast (brief confirmation after an action, never for errors that need a decision) ----------
 
 interface ToastState {
   message: string | null;
@@ -93,13 +97,14 @@ export const toast = {
 export function ToastHost() {
   const { message, tone, hide } = useToast();
   const reduced = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!message) return;
-    Animated.timing(v, { toValue: 1, duration: reduced ? 0 : 220, useNativeDriver: true }).start();
+    Animated.timing(v, { toValue: 1, duration: reduced ? 0 : motion.base, easing: Easing.out(Easing.exp), useNativeDriver: true }).start();
     const t = setTimeout(() => {
-      Animated.timing(v, { toValue: 0, duration: reduced ? 0 : 220, useNativeDriver: true }).start(() => hide());
-    }, 2600);
+      Animated.timing(v, { toValue: 0, duration: reduced ? 0 : motion.fast, useNativeDriver: true }).start(() => hide());
+    }, 3200);
     return () => clearTimeout(t);
   }, [message, v, hide, reduced]);
   if (!message) return null;
@@ -108,10 +113,10 @@ export function ToastHost() {
       pointerEvents="none"
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
-      style={[styles.toast, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }]}
+      style={[styles.toast, { bottom: 76 + insets.bottom, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}
     >
-      <Ionicons name={tone === 'success' ? 'checkmark-circle' : 'alert-circle'} size={20} color={tone === 'success' ? '#9FE0C5' : '#F5B5C5'} />
-      <Text variant="small" color={colors.textInverse} style={{ flex: 1 }}>
+      <Ionicons name={tone === 'success' ? 'checkmark-circle' : 'alert-circle'} size={20} color={tone === 'success' ? '#E9D3AC' : '#F2C9BE'} />
+      <Text variant="small" color={colors.raised} style={{ flex: 1 }}>
         {message}
       </Text>
     </Animated.View>
@@ -120,17 +125,16 @@ export function ToastHost() {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg },
-  emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   toast: {
     position: 'absolute',
-    left: spacing.xl,
-    right: spacing.xl,
-    bottom: 100,
+    left: spacing.lg,
+    right: spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.hero,
+    backgroundColor: colors.text,
     borderRadius: radii.md,
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
 });

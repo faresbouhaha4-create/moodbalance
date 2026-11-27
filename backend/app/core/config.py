@@ -42,6 +42,17 @@ class Settings(BaseSettings):
 
     sentry_dsn: str | None = None
 
+    # SOS — public URL where consent / acknowledgement links point (the API host)
+    public_base_url: str = "http://localhost:8000"
+    # SMS provider (Twilio-compatible REST API). Without it, SMS notifications fail honestly.
+    twilio_account_sid: str | None = None
+    twilio_auth_token: str | None = None
+    twilio_from_number: str | None = None
+    # Shared secret appended to the provider status-callback URL
+    sos_webhook_secret: str = "change-me-sos-webhook-secret"  # noqa: S105 - dev default, overridden in prod
+    sos_max_alerts_per_hour: int = 5
+    sos_max_attempts: int = 3
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, v: object) -> object:
@@ -62,4 +73,6 @@ def get_settings() -> Settings:
             raise RuntimeError("SECRET_KEY must be set in staging/production")
         if not settings.data_encryption_key:
             raise RuntimeError("DATA_ENCRYPTION_KEY must be set in staging/production")
+        if settings.sos_webhook_secret.startswith("change-me"):
+            raise RuntimeError("SOS_WEBHOOK_SECRET must be set in staging/production")
     return settings

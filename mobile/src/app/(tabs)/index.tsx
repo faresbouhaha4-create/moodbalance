@@ -1,185 +1,172 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { insightsApi } from '@/api/endpoints';
+import { insightsApi, moodApi } from '@/api/endpoints';
 import type { Dashboard } from '@/api/types';
-import { LineChart } from '@/components/charts/LineChart';
-import { Button, Card, EmptyState, ErrorState, FadeIn, LoadingState, Row, Screen, Section, Text } from '@/components/ui';
+import { WeekStrip } from '@/components/charts/Charts';
+import { DayArc } from '@/components/charts/DayArc';
+import { Button, ErrorState, FadeIn, Group, IconButton, LoadingState, PillLink, Row, Section, Text } from '@/components/ui';
 import { qk } from '@/state/queryClient';
 import { colors, spacing } from '@/theme/tokens';
-import { duration, EXERCISE_CATEGORY, longDate, REMINDER_KIND, time, weekdayShort } from '@/utils/format';
+import { duration, longDate, parseDay, REMINDER_KIND, time, weekdayShort } from '@/utils/format';
 
-export default function Home() {
+export default function Today() {
   const q = useQuery({ queryKey: qk.dashboard, queryFn: insightsApi.dashboard });
   return (
-    <Screen refreshing={q.isRefetching} onRefresh={q.refetch}>
-      {q.isPending ? <LoadingState lines={4} /> : q.isError ? <ErrorState error={q.error} onRetry={q.refetch} /> : <HomeContent d={q.data} />}
-    </Screen>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.action} colors={[colors.action]} />}
+      >
+        {q.isPending ? <LoadingState lines={3} /> : q.isError ? <ErrorState error={q.error} onRetry={q.refetch} /> : <TodayContent d={q.data} />}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-function HomeContent({ d }: { d: Dashboard }) {
+/** One calm sentence describing the day so far. Descriptive only, never an interpretation. */
+function daySentence(d: Dashboard): string {
   const hidden = new Set(d.hidden_metrics);
-  const latest = d.checkins_today[0];
-  const hasWeek = d.week.some((p) => p.entries > 0);
+  const parts: string[] = [];
+  const n = d.checkins_today.length;
+  const last = d.checkins_today[0];
+  if (!n) parts.push("Pas encore de check-in aujourd'hui. Il n'y a pas de bonne ou de mauvaise réponse.");
+  else {
+    const bits = [!hidden.has('mood') && `humeur ${last.mood}`, !hidden.has('energy') && last.energy != null && `énergie ${last.energy}`].filter(Boolean);
+    parts.push(`${n === 1 ? 'Un check-in' : `${n} check-ins`} aujourd'hui${bits.length ? `, le dernier : ${bits.join(', ')}` : ''}.`);
+  }
+  const s = d.last_sleep;
+  if (s && s.usual_minutes) {
+    const diff = s.duration_minutes - s.usual_minutes;
+    if (diff <= -45) parts.push('Ta dernière nuit a été plus courte que d’habitude.');
+    else if (diff >= 45) parts.push('Ta dernière nuit a été plus longue que d’habitude.');
+  }
+  return parts.join(' ');
+}
+
+/** A day of the week opened in place: its check-ins on its own arc. */
+function DayPanel({ date, today }: { date: string; today: string }) {
+  const q = useQuery({ queryKey: [...qk.mood, 'day', date], queryFn: () => moodApi.list({ start: date, end: date, limit: 20 }) });
+  const end = parseDay(date);
+  end.setHours(23, 59, 0, 0);
+  return (
+    <FadeIn style={styles.dayPanel}>
+      <Text variant="bodyStrong">{longDate(date).replace(/^./, (c) => c.toUpperCase())}</Text>
+      {q.isPending ? (
+        <LoadingState lines={0} />
+      ) : q.data && q.data.items.length > 0 ? (
+        date === today ? (
+          // Today is already drawn on the main arc: list it instead of repeating the arc.
+          <Text variant="small" muted>
+            {[...q.data.items]
+              .sort((a, b) => a.recorded_at.localeCompare(b.recorded_at))
+              .map((c) => `${time(c.recorded_at)} · humeur ${c.mood}`)
+              .join('   ')}
+          </Text>
+        ) : (
+          <DayArc checkins={q.data.items} now={end} showNow={false} />
+        )
+      ) : (
+        <Text variant="small" muted>
+          Pas de check-in ce jour-là.
+        </Text>
+      )}
+      <Pressable accessibilityRole="link" onPress={() => router.push('/history')} hitSlop={12} style={styles.panelLink}>
+        <Text variant="small" color={colors.action}>
+          Voir dans l’historique
+        </Text>
+      </Pressable>
+    </FadeIn>
+  );
+}
+
+function TodayContent({ d }: { d: Dashboard }) {
+  const [day, setDay] = useState<string | null>(null);
+  const hidden = new Set(d.hidden_metrics);
+  const name = d.greeting.split(', ').slice(1).join(', ');
+  const salutation = d.greeting.split(', ')[0];
+  const reminder = d.upcoming_reminders[0];
+  const s = d.last_sleep;
 
   return (
     <View>
-      <FadeIn>
-        <Text variant="caption" muted>
-          {longDate(d.today).toUpperCase()}
-        </Text>
-        <Text variant="display">{d.greeting}</Text>
-      </FadeIn>
-
-      {/* 1–2. Daily check-in */}
-      <FadeIn delay={60} style={{ marginTop: spacing.xl }}>
-        <Card tone="hero" style={{ padding: spacing.xl, gap: spacing.md }}>
-          <Text variant="caption" color="#B7AEE8">
-            CHECK-IN DU JOUR
+      <View style={styles.top}>
+        <View style={{ flex: 1 }}>
+          <Text variant="small" muted>
+            {longDate(d.today).replace(/^./, (c) => c.toUpperCase())}
           </Text>
-          {latest ? (
-            <>
-              <Text variant="title" color={colors.textInverse}>
-                {d.checkins_today.length === 1 ? '1 observation aujourd’hui' : `${d.checkins_today.length} observations aujourd’hui`}
-              </Text>
-              <View style={styles.heroStats}>
-                {!hidden.has('mood') && <HeroStat label="Humeur" value={latest.mood} />}
-                {!hidden.has('energy') && latest.energy !== null && <HeroStat label="Énergie" value={latest.energy} />}
-                {!hidden.has('stress') && latest.stress !== null && <HeroStat label="Stress" value={latest.stress} />}
-              </View>
-              <Text variant="small" color={colors.textInverseMuted}>
-                Dernière à {time(latest.recorded_at)}. Tu peux en ajouter une autre si ton ressenti change.
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text variant="title" color={colors.textInverse}>
-                Comment te sens-tu en ce moment ?
-              </Text>
-              <Text variant="small" color={colors.textInverseMuted}>
-                Quelques secondes suffisent. Il n'y a pas de bonne ou de mauvaise réponse.
-              </Text>
-            </>
-          )}
-          <Button label={latest ? 'Nouvelle observation' : 'Faire mon check-in'} variant="inverse" icon="add" onPress={() => router.push('/mood/new')} />
-        </Card>
+          <Text variant="display" accessibilityRole="header">
+            {salutation},{'\n'}
+            {name}.
+          </Text>
+        </View>
+        <View style={styles.topActions}>
+          <IconButton icon="person-circle-outline" label="Réglages et compte" onPress={() => router.push('/settings')} color={colors.textMuted} />
+          <PillLink label="Aide" icon="heart-outline" onPress={() => router.push('/crisis')} />
+        </View>
+      </View>
+
+      <FadeIn style={{ marginTop: spacing.lg }}>
+        <DayArc checkins={hidden.has('mood') ? [] : d.checkins_today} />
       </FadeIn>
 
-      {/* 3. Sleep */}
-      {!hidden.has('sleep') && (
-        <Section title="Sommeil" action={{ label: 'Historique', onPress: () => router.push('/track') }}>
-          <Card onPress={() => router.push('/sleep/new')} accessibilityLabel="Enregistrer ma nuit">
-            {d.last_sleep ? (
-              <View style={styles.rowBetween}>
-                <View>
-                  <Text variant="metric" color={colors.metric.sleep}>
-                    {duration(d.last_sleep.duration_minutes)}
-                  </Text>
-                  <Text variant="small" muted>
-                    Nuit du {longDate(d.last_sleep.sleep_date)}
-                    {d.last_sleep.quality ? ` · qualité ${d.last_sleep.quality}/5` : ''}
-                    {` · ${d.last_sleep.awakenings} réveil${d.last_sleep.awakenings > 1 ? 's' : ''}`}
-                  </Text>
-                </View>
-                <Ionicons name="add-circle" size={32} color={colors.metric.sleep} />
-              </View>
-            ) : (
-              <Row icon="moon-outline" title="Enregistrer ma nuit" subtitle="Heure du coucher, réveil et ressenti." />
-            )}
-          </Card>
-        </Section>
-      )}
+      <Text style={styles.sentence}>{daySentence(d)}</Text>
 
-      {/* 4. Week */}
+      <Button label="Comment te sens-tu maintenant ?" onPress={() => router.push('/mood/new')} style={{ marginTop: spacing.lg }} />
+
       {!hidden.has('mood') && (
-        <Section title="Ta semaine" action={{ label: 'Analyse', onPress: () => router.push('/insights') }}>
-          <Card>
-            {hasWeek ? (
-              <LineChart
-                accessibilityLabel="Humeur moyenne des 7 derniers jours"
-                labels={d.week.map((p) => weekdayShort(p.date))}
-                series={[
-                  { key: 'mood', label: 'Humeur', color: colors.metric.mood, values: d.week.map((p) => p.mood ?? null), max: 10 },
-                  ...(!hidden.has('energy') ? [{ key: 'energy', label: 'Énergie', color: colors.metric.energy, values: d.week.map((p) => p.energy ?? null), max: 10 }] : []),
-                ]}
-                height={150}
-              />
-            ) : (
-              <EmptyState icon="sparkles-outline" title="Ta semaine apparaîtra ici" text="Après quelques check-ins, tu verras l'évolution de ton humeur et de ton énergie." />
-            )}
-          </Card>
+        <Section title="Cette semaine" action={{ label: 'Historique', onPress: () => router.push('/history') }}>
+          <WeekStrip days={d.week} today={d.today} selected={day} onPressDay={(date) => setDay(day === date ? null : date)} />
+          {day && <DayPanel date={day} today={d.today} />}
         </Section>
       )}
 
-      {/* 5. Journal */}
-      <Section title="Journal">
-        <Card tone="soft" onPress={() => router.push('/journal/new')} accessibilityLabel="Écrire dans mon journal">
+      <Group style={{ marginTop: spacing.xxl }}>
+        {!hidden.has('sleep') && (
           <Row
-            icon="create-outline"
-            title="Écrire quelques lignes"
-            subtitle={
-              d.journal.entries_last_7_days
-                ? `${d.journal.entries_last_7_days} entrée${d.journal.entries_last_7_days > 1 ? 's' : ''} cette semaine`
-                : 'Un espace privé, sans pression.'
-            }
+            icon="moon-outline"
+            title={s ? 'Dernière nuit' : 'Noter ma nuit'}
+            figure={s ? duration(s.duration_minutes) : undefined}
+            figureColor={colors.oliveText}
+            subtitle={s ? `${time(s.bedtime)} → ${time(s.wake_time)}${s.usual_minutes ? ` · d’habitude ${duration(s.usual_minutes)}` : ''}` : 'Coucher, réveil : la durée est calculée pour toi.'}
+            onPress={() => router.push(s ? '/sleep' : '/sleep/new')}
           />
-        </Card>
-      </Section>
-
-      {/* 6. Wellness */}
-      {d.wellness.recommended && (
-        <Section title="Pour toi, si tu veux" action={{ label: 'Bibliothèque', onPress: () => router.push('/wellness') }}>
-          <Card onPress={() => router.push(`/wellness/${d.wellness.recommended!.slug}`)} accessibilityLabel={`Exercice : ${d.wellness.recommended.title}`}>
-            <Row
-              icon={EXERCISE_CATEGORY[d.wellness.recommended.category].icon}
-              title={d.wellness.recommended.title}
-              subtitle={`${EXERCISE_CATEGORY[d.wellness.recommended.category].label} · ${d.wellness.recommended.duration_minutes} min`}
-            />
-            <Text variant="small" muted>
-              {d.wellness.recommended.reason}
-            </Text>
-          </Card>
-        </Section>
-      )}
-
-      {/* 7. Reminders */}
-      <Section title="Prochains rappels" action={{ label: 'Gérer', onPress: () => router.push('/reminders') }}>
-        <Card>
-          {d.upcoming_reminders.length ? (
-            d.upcoming_reminders.map((r) => (
-              <Row key={r.id} icon={REMINDER_KIND[r.kind].icon} title={r.title} subtitle={`${weekdayShort(r.next_at.slice(0, 10))} à ${time(r.next_at)}`} />
-            ))
-          ) : (
-            <Row icon="notifications-outline" title="Aucun rappel prévu" subtitle="Ajoute un rappel doux, si tu le souhaites." onPress={() => router.push('/reminders')} />
-          )}
-        </Card>
-      </Section>
-
-      <Card tone="soft" style={{ marginTop: spacing.xl }} onPress={() => router.push('/support')} accessibilityLabel="Besoin d'aide maintenant">
-        <Row icon="heart-outline" title="Besoin d'aide maintenant ?" subtitle="Ressources d'urgence et de soutien." />
-      </Card>
-    </View>
-  );
-}
-
-function HeroStat({ label, value }: { label: string; value: number }) {
-  return (
-    <View style={styles.heroStat} accessible accessibilityLabel={`${label} ${value} sur 10`}>
-      <Text variant="metric" color={colors.textInverse}>
-        {value}
-      </Text>
-      <Text variant="caption" color={colors.textInverseMuted}>
-        {label.toUpperCase()}
-      </Text>
+        )}
+        <Row
+          icon="notifications-outline"
+          title={reminder ? reminder.title : 'Aucun rappel prévu'}
+          subtitle={reminder ? `${REMINDER_KIND[reminder.kind].label} · ${weekdayShort(reminder.next_at.slice(0, 10))} à ${time(reminder.next_at)}` : 'Ajoute un rappel doux, si tu le souhaites.'}
+          onPress={() => router.push('/reminders')}
+        />
+        <Row
+          icon="create-outline"
+          title="Écrire dans mon journal"
+          subtitle={d.journal.entries_last_7_days ? `${d.journal.entries_last_7_days} entrée${d.journal.entries_last_7_days > 1 ? 's' : ''} ces 7 jours` : 'Un espace privé, chiffré, sans pression.'}
+          onPress={() => router.push('/journal/new')}
+        />
+        {d.wellness.recommended && (
+          <Row
+            icon="leaf-outline"
+            title={`${d.wellness.recommended.title} · ${d.wellness.recommended.duration_minutes} min`}
+            subtitle={d.wellness.recommended.reason}
+            onPress={() => router.push(`/wellness/${d.wellness.recommended!.slug}`)}
+            last
+          />
+        )}
+      </Group>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  heroStats: { flexDirection: 'row', gap: spacing.xl },
-  heroStat: { gap: 2 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  safe: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.xxxl, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginRight: -spacing.sm },
+  panelLink: { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' },
+  dayPanel: { marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline, gap: spacing.xs, marginBottom: -spacing.md },
+  sentence: { marginTop: spacing.sm, color: colors.textMuted },
 });

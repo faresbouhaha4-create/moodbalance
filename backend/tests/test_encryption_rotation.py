@@ -15,6 +15,20 @@ def test_all_sensitive_columns_are_encrypted():
         ("journal_entries", "content"),
         ("mood_entries", "note"),
         ("sleep_records", "comment"),
+        ("support_plans", "warning_signs"),
+        ("support_plans", "helpful_actions"),
+        ("support_plans", "trusted_contacts"),
+        ("support_plans", "care_agreements"),
+        ("support_plans", "reminders_to_self"),
+        ("support_plans", "safe_places"),
+        ("support_plans", "alert_message"),
+        ("trusted_contacts", "name"),
+        ("trusted_contacts", "relationship_label"),
+        ("trusted_contacts", "phone"),
+        ("trusted_contacts", "email"),
+        ("sos_alerts", "location"),
+        ("sos_alerts", "personal_message"),
+        ("sos_notifications", "recipient_label"),
     }
 
 

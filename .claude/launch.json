@@ -20,6 +20,26 @@
       "port": 8000
     },
     {
+      "name": "api-demo",
+      "runtimeExecutable": "backend/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--app-dir",
+        "backend",
+        "--port",
+        "8001",
+        "--no-access-log"
+      ],
+      "env": {
+        "DATABASE_URL": "sqlite:///./backend/demo.db",
+        "ENVIRONMENT": "development",
+        "CORS_ORIGINS": "[\"http://localhost:8082\"]"
+      },
+      "port": 8001
+    },
+    {
       "name": "mobile-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
@@ -32,6 +52,23 @@
         "8081"
       ],
       "port": 8081
+    },
+    {
+      "name": "mobile-web-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "mobile",
+        "run",
+        "web",
+        "--",
+        "--port",
+        "8082"
+      ],
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://localhost:8001/api/v1"
+      },
+      "port": 8082
     }
   ]
 }

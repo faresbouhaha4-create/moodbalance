@@ -15,10 +15,17 @@ Documentation complète et interactive (OpenAPI) : `/docs` ou `/redoc` sur une i
 | Bien-être | `GET /wellness/exercises` · `GET /wellness/exercises/{slug}` · `POST /wellness/exercises/{slug}/complete` · `GET /wellness/progress` |
 | Ressources | `GET /resources` · `GET /resources/{slug}` · `PUT/DELETE /resources/{slug}/save` |
 | Rappels | `GET/POST /reminders` · `GET /reminders/upcoming` · `GET /reminders/templates` · `PATCH/DELETE /reminders/{id}` |
-| Sécurité | `GET /safety/crisis-resources?country=XX` (public) |
+| Sécurité | `GET /safety/crisis-resources?country=XX` · `GET /safety/countries` (publics ; `medical_emergency` = SAMU du pays, `emergency_services_notified_automatically` toujours `false`) |
+| SOS | `GET/POST /sos/contacts` · `PATCH/DELETE /sos/contacts/{id}` · `POST /sos/contacts/{id}/invite` · `POST/GET /sos/alerts` · `GET /sos/alerts/{id}` · `POST /sos/alerts/{id}/retry` · `POST /sos/alerts/{id}/resolve` — pages publiques des destinataires : `/sos/consent/{token}`, `/sos/ack/{token}` ; webhook SMS : `POST /sos/provider/sms-status?secret=` (voir [SOS.md](SOS.md)) |
 | Admin | `GET/POST /admin/resources` · `PATCH/DELETE /admin/resources/{id}` · `POST /admin/exercises` · `DELETE /admin/exercises/{id}` |
+| Plan de soutien | `GET/PUT/DELETE /support-plan` (champs chiffrés : `warning_signs`, `helpful_actions`, `trusted_contacts`, `care_agreements`, `reminders_to_self`) |
 | Ops | `GET /health` (à la racine, hors préfixe `/api/v1`) |
 
 Conventions : dates ISO 8601 avec fuseau horaire obligatoire en entrée ; sorties en UTC ;
 erreurs `{"detail": "message"}` ou liste Pydantic pour la validation (422) ; pagination
 `{items, total, limit, offset}` ; une ressource d'un autre compte renvoie toujours 404.
+
+Champs ajoutés (rétrocompatibles) : `mood-entries` accepte et renvoie `anxiety`, `agitation`, `motivation`,
+`activity`, `impulsivity` (0–10, facultatifs) ; `me/preferences` expose `checkin_dimensions` ; `analytics/overview`
+renvoie `usual_comparison` (7 derniers jours vs 28 précédents) et `previous_period` ; `dashboard.last_sleep`
+inclut `bedtime`, `wake_time` et `usual_minutes`.

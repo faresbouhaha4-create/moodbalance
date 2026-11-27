@@ -5,7 +5,7 @@ import { Alert, Modal, Platform, Pressable, StyleSheet, Switch, View } from 'rea
 
 import { meApi, remindersApi } from '@/api/endpoints';
 import type { Reminder, ReminderInput, ReminderKind } from '@/api/types';
-import { Button, Card, Chip, EmptyState, ErrorState, LoadingState, Row, Screen, Section, Text, TextField, ToggleRow, toast } from '@/components/ui';
+import { Button, Chip, EmptyState, ErrorState, Group, LoadingState, Row, Screen, Section, Text, TextField, ToggleRow, toast } from '@/components/ui';
 import { ensurePermission } from '@/services/notifications';
 import { qk, queryClient } from '@/state/queryClient';
 import { colors, HIT, radii, spacing } from '@/theme/tokens';
@@ -38,7 +38,7 @@ export default function Reminders() {
   return (
     <Screen back title="Rappels" subtitle="Des rappels doux, jamais culpabilisants. Tu gardes la main." right={<Button label="Ajouter" icon="add" compact onPress={() => setEditing('new')} />}>
       {prefs.data && (
-        <Card>
+        <Group style={{ marginTop: spacing.sm }}>
           <ToggleRow
             label="Notifications MoodBalance"
             description="Désactive-les à tout moment, sans perdre tes rappels."
@@ -50,11 +50,11 @@ export default function Reminders() {
           />
           {prefs.data.enabled &&
             (paused ? (
-              <Row icon="pause-circle-outline" title={`En pause jusqu'au ${prefs.data.paused_until}`} subtitle="Toucher pour reprendre maintenant" onPress={() => updatePrefs.mutate({ clear_pause: true })} />
+              <Row icon="pause-circle-outline" title={`En pause jusqu’au ${prefs.data.paused_until}`} subtitle="Toucher pour reprendre maintenant" onPress={() => updatePrefs.mutate({ clear_pause: true })} last />
             ) : (
-              <Row icon="pause-outline" title="Faire une pause d'une semaine" subtitle="Aucun rappel pendant 7 jours" onPress={pauseWeek} />
+              <Row icon="pause-outline" title="Faire une pause d’une semaine" subtitle="Aucun rappel pendant 7 jours, sans rien perdre" onPress={pauseWeek} last />
             ))}
-        </Card>
+        </Group>
       )}
       {list.isPending ? (
         <LoadingState />
@@ -64,25 +64,28 @@ export default function Reminders() {
         <EmptyState icon="notifications-outline" title="Aucun rappel" text="Choisis un moment de la journée où un petit rappel pourrait t'aider." action={{ label: 'Créer un rappel', onPress: () => setEditing('new') }} />
       ) : (
         <Section title="Mes rappels">
-          {list.data.map((r) => (
-            <Card key={r.id} onPress={() => setEditing(r)} accessibilityLabel={`${r.title}, ${r.time_of_day.slice(0, 5)}, ${daysSummary(r.days_of_week)}. Modifier`}>
-              <View style={styles.reminderRow}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="caption" color={colors.primary}>
-                    {REMINDER_KIND[r.kind].label.toUpperCase()}
-                  </Text>
-                  <Text variant="heading">
-                    {r.time_of_day.slice(0, 5)} · {r.title}
-                  </Text>
-                  <Text variant="small" muted>
-                    {daysSummary(r.days_of_week)}
-                    {r.paused_until && r.paused_until >= toDayISO(new Date()) ? ` · en pause jusqu'au ${r.paused_until}` : ''}
-                  </Text>
-                </View>
-                <Switch accessibilityLabel={`Activer ${r.title}`} value={r.enabled} onValueChange={() => toggle.mutate(r)} trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.surface} />
-              </View>
-            </Card>
-          ))}
+          <Group>
+            {list.data.map((r, i) => (
+              <Row
+                key={r.id}
+                icon={REMINDER_KIND[r.kind].icon}
+                title={`${r.time_of_day.slice(0, 5)} · ${r.title}`}
+                subtitle={`${REMINDER_KIND[r.kind].label} · ${daysSummary(r.days_of_week)}${r.paused_until && r.paused_until >= toDayISO(new Date()) ? ` · en pause jusqu’au ${r.paused_until}` : ''}`}
+                onPress={() => setEditing(r)}
+                last={i === list.data.length - 1}
+                right={
+                  <Switch
+                    accessibilityLabel={`Activer ${r.title}`}
+                    value={r.enabled}
+                    onValueChange={() => toggle.mutate(r)}
+                    trackColor={{ true: colors.action, false: colors.hairlineStrong }}
+                    thumbColor={Platform.OS === 'android' ? colors.raised : undefined}
+                    ios_backgroundColor={colors.hairlineStrong}
+                  />
+                }
+              />
+            ))}
+          </Group>
         </Section>
       )}
       {editing && <ReminderEditor reminder={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
@@ -139,7 +142,7 @@ function ReminderEditor({ reminder, onClose }: { reminder: Reminder | null; onCl
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <Screen
         title={reminder ? 'Modifier le rappel' : 'Nouveau rappel'}
-        right={<Button label="Fermer" variant="ghost" compact onPress={onClose} />}
+        right={<Button label="Fermer" variant="quiet" compact onPress={onClose} />}
         footer={<Button label="Enregistrer" disabled={!days.length} loading={save.isPending} onPress={() => save.mutate()} />}
       >
         <Text variant="bodyStrong">Type</Text>
@@ -177,9 +180,9 @@ function ReminderEditor({ reminder, onClose }: { reminder: Reminder | null; onCl
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={d.label}
                 onPress={() => setDays(on ? days.filter((x) => x !== d.iso) : [...days, d.iso].sort())}
-                style={[styles.day, on && { backgroundColor: colors.primary }]}
+                style={[styles.day, on && { backgroundColor: colors.action }]}
               >
-                <Text variant="bodyStrong" color={on ? colors.textInverse : colors.text}>
+                <Text variant="bodyStrong" color={on ? colors.onAction : colors.text}>
                   {d.short}
                 </Text>
               </Pressable>
@@ -206,6 +209,6 @@ const styles = StyleSheet.create({
   reminderRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
-  day: { width: HIT - 4, height: HIT - 4, borderRadius: radii.pill, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
-  timeBtn: { minHeight: HIT + 8, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  day: { width: HIT - 4, height: HIT - 4, borderRadius: radii.pill, backgroundColor: colors.sunk, alignItems: 'center', justifyContent: 'center' },
+  timeBtn: { minHeight: HIT + 8, borderRadius: radii.md, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center' },
 });

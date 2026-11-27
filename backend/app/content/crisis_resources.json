@@ -1,0 +1,25 @@
+{
+  "disclaimer": "MoodBalance n'est pas un service d'urgence et ne surveille pas tes données en temps réel. Personne ne lit ce que tu écris.",
+  "universal_guidance": [
+    "Si tu es en danger immédiat ou si tu penses te faire du mal, appelle les services d'urgence de ton pays ou rends-toi aux urgences les plus proches.",
+    "Si tu le peux, contacte une personne de confiance et dis-lui que tu as besoin d'aide maintenant.",
+    "Ton médecin, ton psychiatre ou ton psychologue peut t'indiquer la conduite à tenir et les services disponibles près de chez toi."
+  ],
+  "directories": [
+    {
+      "title": "Find A Helpline (annuaire international de lignes d'écoute vérifiées)",
+      "url": "https://findahelpline.com"
+    }
+  ],
+  "countries": {},
+  "_how_to_add_a_country": {
+    "example_shape": {
+      "XX": {
+        "verified_at": "YYYY-MM-DD",
+        "verified_by": "Nom du/de la professionnel·le ou de l'organisation",
+        "contacts": [{ "name": "Service", "phone": "numéro", "source_url": "https://source-officielle" }]
+      }
+    },
+    "rule": "N'ajouter que des numéros vérifiés sur une source officielle, avec la date de vérification. Revoir tous les 6 mois."
+  }
+}

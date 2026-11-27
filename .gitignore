@@ -1,0 +1,15 @@
+# Python
+backend/.venv/
+__pycache__/
+*.db
+.pytest_cache/
+backend/.env
+# Node / Expo
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/ios/
+mobile/android/
+# Misc
+.DS_Store
+**/.claude/settings.local.json

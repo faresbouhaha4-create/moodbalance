@@ -1,0 +1,58 @@
+# MoodBalance — local development / single-host staging stack.
+#   cp backend/.env.example backend/.env   (then fill SECRET_KEY and DATA_ENCRYPTION_KEY)
+#   docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: moodbalance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-moodbalance}
+      POSTGRES_DB: moodbalance
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moodbalance"]
+      interval: 5s
+      retries: 10
+    ports:
+      - "127.0.0.1:5432:5432"   # bound to localhost only
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # rate-limit counters only, nothing persisted
+
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://moodbalance:${POSTGRES_PASSWORD:-moodbalance}@db:5432/moodbalance
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "8000:8000"
+
+  # Nightly encrypted logical backups, 30-day retention (see docs/DEPLOYMENT.md).
+  backup:
+    image: postgres:17-alpine
+    environment:
+      PGHOST: db
+      PGUSER: moodbalance
+      PGPASSWORD: ${POSTGRES_PASSWORD:-moodbalance}
+      PGDATABASE: moodbalance
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+      RETENTION_DAYS: "30"
+    volumes:
+      - ./infra/backup/backup.sh:/backup.sh:ro
+      - backups:/backups
+    entrypoint: ["/bin/sh", "-c", "apk add --no-cache gnupg >/dev/null && while true; do /bin/sh /backup.sh; sleep 86400; done"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  backups:

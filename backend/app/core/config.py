@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     sos_max_alerts_per_hour: int = 5
     sos_max_attempts: int = 3
 
+    # « Mon assistant ». "demo" = scripted replies clearly labelled as such (no AI).
+    # "anthropic" = Claude through the official SDK (`pip install anthropic`, ANTHROPIC_API_KEY).
+    assistant_provider: Literal["demo", "anthropic"] = "demo"
+    assistant_model: str = "claude-opus-5-5"
+    assistant_max_messages_per_hour: int = 60
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, v: object) -> object:

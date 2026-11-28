@@ -21,9 +21,7 @@ class TrustedContact(UUIDPk, Timestamps, Base):
     __tablename__ = "trusted_contacts"
     __table_args__ = (
         CheckConstraint("kind IN ('person','professional')", name="kind_valid"),
-        CheckConstraint(
-            "consent_status IN ('pending','accepted','declined','revoked')", name="consent_status_valid"
-        ),
+        CheckConstraint("consent_status IN ('pending','accepted','declined','revoked')", name="consent_status_valid"),
         Index("ix_trusted_contacts_user_priority", "user_id", "priority"),
     )
 
@@ -66,7 +64,10 @@ class SosAlert(UUIDPk, Timestamps, Base):
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     notifications: Mapped[list["SosNotification"]] = relationship(
-        back_populates="alert", cascade="all, delete-orphan", passive_deletes=True, lazy="selectin",
+        back_populates="alert",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="selectin",
         order_by="SosNotification.created_at",
     )
 

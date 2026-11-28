@@ -9,6 +9,7 @@ const ICONS: Record<string, [keyof typeof Ionicons.glyphMap, keyof typeof Ionico
   index: ['sunny', 'sunny-outline'],
   history: ['calendar', 'calendar-outline'],
   journal: ['book', 'book-outline'],
+  assistant: ['chatbubbles', 'chatbubbles-outline'],
   insights: ['analytics', 'analytics-outline'],
   support: ['heart', 'heart-outline'],
 };
@@ -33,10 +34,13 @@ export default function TabsLayout() {
       })}
     >
       <Tabs.Screen name="index" options={{ title: "Aujourd'hui" }} />
-      <Tabs.Screen name="history" options={{ title: 'Historique' }} />
       <Tabs.Screen name="journal" options={{ title: 'Journal' }} />
+      {/* « Mon assistant » sits in the middle: a place to be heard, one tap away */}
+      <Tabs.Screen name="assistant" options={{ title: 'Parler' }} />
       <Tabs.Screen name="insights" options={{ title: 'Analyse' }} />
       <Tabs.Screen name="support" options={{ title: 'Soutien' }} />
+      {/* Reached from « Cette semaine » on the home screen; not a tab any more */}
+      <Tabs.Screen name="history" options={{ href: null, title: 'Historique' }} />
     </Tabs>
   );
 }

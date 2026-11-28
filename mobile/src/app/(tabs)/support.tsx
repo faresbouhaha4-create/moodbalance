@@ -24,6 +24,10 @@ export default function SupportSpace() {
     <Screen title="Soutien" subtitle="Ce qui peut t’aider, rassemblé au même endroit.">
       <Button label="Besoin d’aide maintenant" icon="call-outline" onPress={() => router.push('/crisis')} accessibilityHint="Ressources d’urgence et lignes d’écoute" style={{ marginTop: spacing.sm }} />
 
+      <Group style={{ marginTop: spacing.lg }}>
+        <Row icon="chatbubbles-outline" title="Parler à mon assistant" subtitle="Dire ce que tu traverses, être écouté·e, prendre du recul" onPress={() => router.push('/assistant')} last />
+      </Group>
+
       <Section title="Mon plan de soutien" action={plan.data?.exists ? { label: 'Modifier', onPress: () => router.push('/plan') } : undefined}>
         {plan.isPending ? (
           <LoadingState lines={1} />

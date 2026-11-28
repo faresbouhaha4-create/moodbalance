@@ -401,3 +401,51 @@ export interface SupportPlan extends SupportPlanFields {
   exists: boolean;
   updated_at: ISODateTime | null;
 }
+
+// ---------------------------------------------------------------- « Mon assistant »
+
+export type AssistantScope = 'mood' | 'sleep' | 'journal' | 'trends' | 'exercises';
+
+export interface AssistantStatus {
+  /** "demo": scripted replies, never presented as AI. "ai": a real model is connected. */
+  mode: 'demo' | 'ai';
+  provider: string;
+  disclaimer: string;
+  prompt_version: string;
+}
+
+export interface AssistantSettings {
+  context_scopes: AssistantScope[];
+  consent_updated_at: ISODateTime | null;
+}
+
+export interface AssistantMessage {
+  id: UUID;
+  role: 'user' | 'assistant';
+  content: string;
+  /** "demo" | "safety" (fixed crisis text) | model provider */
+  provider: string | null;
+  model: string | null;
+  safety_level: 'none' | 'concern' | 'crisis';
+  context_used: AssistantScope[];
+  suggestions: string[];
+  created_at: ISODateTime;
+}
+
+export interface AssistantConversationSummary {
+  id: UUID;
+  title: string | null;
+  created_at: ISODateTime;
+  last_message_at: ISODateTime | null;
+  preview: string | null;
+}
+
+export interface AssistantConversation extends AssistantConversationSummary {
+  messages: AssistantMessage[];
+}
+
+export interface AssistantExchange {
+  user_message: AssistantMessage;
+  reply: AssistantMessage;
+  safety: { level: 'none' | 'concern' | 'crisis'; resources: CrisisResources | null };
+}

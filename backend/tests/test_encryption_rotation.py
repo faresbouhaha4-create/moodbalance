@@ -29,6 +29,8 @@ def test_all_sensitive_columns_are_encrypted():
         ("sos_alerts", "location"),
         ("sos_alerts", "personal_message"),
         ("sos_notifications", "recipient_label"),
+        ("assistant_conversations", "title"),
+        ("assistant_messages", "content"),
     }
 
 

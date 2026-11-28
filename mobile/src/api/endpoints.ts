@@ -1,5 +1,11 @@
 import { api, request } from './client';
 import type {
+  AssistantConversation,
+  AssistantConversationSummary,
+  AssistantExchange,
+  AssistantScope,
+  AssistantSettings,
+  AssistantStatus,
   AnalyticsOverview,
   Consent,
   CrisisCountry,
@@ -161,4 +167,16 @@ export const supportPlanApi = {
   get: () => api.get<SupportPlan>('/support-plan'),
   save: (body: SupportPlanFields) => api.put<SupportPlan>('/support-plan', body),
   remove: () => api.delete('/support-plan'),
+};
+
+/** « Mon assistant ». Conversations are private and encrypted; data is shared only per consented category. */
+export const assistantApi = {
+  status: () => api.get<AssistantStatus>('/assistant/status'),
+  settings: () => api.get<AssistantSettings>('/assistant/settings'),
+  saveSettings: (context_scopes: AssistantScope[]) => api.put<AssistantSettings>('/assistant/settings', { context_scopes }),
+  conversations: () => api.get<AssistantConversationSummary[]>('/assistant/conversations'),
+  create: () => api.post<AssistantConversation>('/assistant/conversations', {}),
+  conversation: (id: string) => api.get<AssistantConversation>(`/assistant/conversations/${id}`),
+  remove: (id: string) => api.delete(`/assistant/conversations/${id}`),
+  send: (id: string, content: string) => api.post<AssistantExchange>(`/assistant/conversations/${id}/messages`, { content }),
 };

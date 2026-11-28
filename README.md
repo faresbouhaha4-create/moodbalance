@@ -144,6 +144,10 @@ cd mobile;   npx tsc --noEmit; npx jest       # typecheck + 34 tests : parcours 
 | **Ressources** | 7 articles sourcés, recentrés sur le spectre bipolaire, affichés « en attente de validation clinique », CRUD admin | Tests |
 | **Rappels / Rapports / Confidentialité** | Fonctionnement inchangé, réintégrés dans le nouveau design (Réglages) | Tests |
 
+### 💬 Mon assistant (nouveau)
+
+Espace de discussion de soutien émotionnel (onglet « Parler ») : conversations chiffrées, suggestions pour commencer, exercices proposés, contrôle de crise avant toute réponse (SAMU du pays), données MoodBalance partagées seulement avec consentement par catégorie. **Aujourd'hui en mode démonstration** (réponses simulées, clairement étiquetées) ; une vraie IA se branche par configuration, sans rien reconstruire. Détails : [docs/ASSISTANT.md](docs/ASSISTANT.md).
+
 ### ⚠️ Limitations connues
 
 - **Mode sombre** : non implémenté. Les couleurs passent par des rôles (`colors.*`) prêts à recevoir un second thème.

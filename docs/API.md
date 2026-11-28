@@ -17,6 +17,7 @@ Documentation complète et interactive (OpenAPI) : `/docs` ou `/redoc` sur une i
 | Rappels | `GET/POST /reminders` · `GET /reminders/upcoming` · `GET /reminders/templates` · `PATCH/DELETE /reminders/{id}` |
 | Sécurité | `GET /safety/crisis-resources?country=XX` · `GET /safety/countries` (publics ; `medical_emergency` = SAMU du pays, `emergency_services_notified_automatically` toujours `false`) |
 | SOS | `GET/POST /sos/contacts` · `PATCH/DELETE /sos/contacts/{id}` · `POST /sos/contacts/{id}/invite` · `POST/GET /sos/alerts` · `GET /sos/alerts/{id}` · `POST /sos/alerts/{id}/retry` · `POST /sos/alerts/{id}/resolve` — pages publiques des destinataires : `/sos/consent/{token}`, `/sos/ack/{token}` ; webhook SMS : `POST /sos/provider/sms-status?secret=` (voir [SOS.md](SOS.md)) |
+| Assistant | `GET /assistant/status` · `GET/PUT /assistant/settings` (consentement par catégorie : `mood`, `sleep`, `journal`, `trends`, `exercises`) · `GET/POST /assistant/conversations` · `GET/PATCH/DELETE /assistant/conversations/{id}` · `POST /assistant/conversations/{id}/messages` → `{user_message, reply, safety}` (voir [ASSISTANT.md](ASSISTANT.md)) |
 | Admin | `GET/POST /admin/resources` · `PATCH/DELETE /admin/resources/{id}` · `POST /admin/exercises` · `DELETE /admin/exercises/{id}` |
 | Plan de soutien | `GET/PUT/DELETE /support-plan` (champs chiffrés : `warning_signs`, `helpful_actions`, `trusted_contacts`, `care_agreements`, `reminders_to_self`) |
 | Ops | `GET /health` (à la racine, hors préfixe `/api/v1`) |

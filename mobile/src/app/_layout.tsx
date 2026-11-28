@@ -34,6 +34,8 @@ const SIGNED_IN_SCREENS = [
   'settings/privacy',
   'settings/verify-email',
   'settings/contacts',
+  'assistant/[id]',
+  'assistant/settings',
 ];
 
 function AppStack() {

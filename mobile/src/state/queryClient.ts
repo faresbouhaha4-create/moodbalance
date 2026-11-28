@@ -33,6 +33,10 @@ export const qk = {
   crisis: (country: string | null) => ['crisis', country ?? 'none'] as const,
   crisisCountries: ['crisis-countries'] as const,
   sosContacts: ['sos', 'contacts'] as const,
+  assistantStatus: ['assistant', 'status'] as const,
+  assistantSettings: ['assistant', 'settings'] as const,
+  assistantConversations: ['assistant', 'conversations'] as const,
+  assistantConversation: (id: string) => ['assistant', 'conversation', id] as const,
   sosAlert: (id: string) => ['sos', 'alert', id] as const,
 };
 

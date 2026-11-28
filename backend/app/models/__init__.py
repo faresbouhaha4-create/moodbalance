@@ -1,3 +1,4 @@
+from app.models.assistant import AssistantConversation, AssistantMessage, AssistantSettings
 from app.models.content import (
     EducationalResource,
     ExerciseCompletion,
@@ -42,6 +43,9 @@ __all__ = [
     "ReportExport",
     "SavedResource",
     "SleepRecord",
+    "AssistantConversation",
+    "AssistantMessage",
+    "AssistantSettings",
     "SosAlert",
     "SosNotification",
     "TrustedContact",

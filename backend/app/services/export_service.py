@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.core.security import utcnow
 from app.models import (
+    AssistantConversation,
+    AssistantSettings,
     ConsentRecord,
     ExerciseCompletion,
     JournalEntry,
@@ -123,4 +125,18 @@ def export_user_data(db: Session, user: User) -> dict:
             {"period_start": _iso(r.period_start), "period_end": _iso(r.period_end), "created_at": _iso(r.created_at)}
             for r in rows(ReportExport)
         ],
+        "assistant": {
+            "context_scopes": next((a.context_scopes for a in rows(AssistantSettings)), []),
+            "conversations": [
+                {
+                    "title": c.title,
+                    "created_at": _iso(c.created_at),
+                    "messages": [
+                        {"role": m.role, "content": m.content, "provider": m.provider, "at": _iso(m.created_at)}
+                        for m in c.messages
+                    ],
+                }
+                for c in rows(AssistantConversation)
+            ],
+        },
     }

@@ -17,7 +17,7 @@ const PAGE = 30;
 export default function History() {
   const [tab, setTab] = useState<'checkins' | 'nights'>('checkins');
   return (
-    <Screen title="Historique">
+    <Screen back title="Historique">
       <Segmented
         label="Type d'historique"
         value={tab}

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, content, insights, me, sos, support, tracking
+from app.api.routes import assistant, auth, content, insights, me, sos, support, tracking
 from app.core.config import get_settings
 from app.core.logging import AccessLogMiddleware, SecurityHeadersMiddleware, configure_logging, scrub_sentry_event
 
@@ -66,6 +66,7 @@ def create_app() -> FastAPI:
         support.router,
         sos.router,
         sos.public,
+        assistant.router,
         content.admin,
     ):
         api.include_router(router)
